@@ -1,4 +1,4 @@
-const CACHE = 'stockshell-v20';
+const CACHE = 'stockshell-v21';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
