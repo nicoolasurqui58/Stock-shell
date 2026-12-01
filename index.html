@@ -450,13 +450,12 @@ function vStock(){
       <button class="plus"  aria-label="sumar">+</button>`;
     d.querySelector('.plus').onclick  = ()=>{ p.cant = +(p.cant+1).toFixed(2); guardar(); render(); };
     d.querySelector('.minus').onclick = ()=>{
-      if (p.cant > 0 && p.reserva > 0 && confirm('¿Vendiste "'+p.nombre+'"? ¿Pusiste los $'+fmtMiles(p.reserva)+' aparte para recomprar? (OK = se anota en Gastos)')){
+      if (p.cant > 0 && p.reserva > 0 && confirm('¿Vendiste "'+p.nombre+'"? ¿Ya guardaste los $'+fmtMiles(p.reserva)+' aparte para recomprar?')){
         p.cant = Math.max(0, +(p.cant-1).toFixed(2));
-        db.rendicion.gastos = +((num(db.rendicion.gastos) + p.reserva)).toFixed(2);
-        guardar(); render(); toast('$'+fmtMiles(p.reserva)+' anotado en Gastos ✓');
+        guardar(); render(); toast('Perfecto: $'+fmtMiles(p.reserva)+' guardados aparte ✓');
       } else {
         p.cant = Math.max(0, +(p.cant-1).toFixed(2)); guardar(); render();
-        if (p.reserva > 0) toast('Restado sin reserva — acordate de los $'+fmtMiles(p.reserva));
+        if (p.reserva > 0) toast('⚠️ No olvides guardar los $'+fmtMiles(p.reserva)+' aparte');
       }
     };
     d.querySelector('[data-edit]').onclick = ()=>abrirProd(p.id);
@@ -599,9 +598,10 @@ $('#mVentaGuardar').onclick = ()=>{
   db.ventas.push({id:uid(), fecha:hoyISO(), hora:new Date().toTimeString().slice(0,5),
     desc, cant, unit, total:+(cant*unit).toFixed(2), metodo:metodoVenta, factura:$('#vFactura').checked, prodId:p?p.id:null, comb:false});
   let extra = '';
-  if (p && p.reserva > 0 && confirm('¿Pusiste los $'+fmtMiles(p.reserva*cant)+' aparte para recomprar "'+p.nombre+'"? (OK = se anota en Gastos)')){
-    db.rendicion.gastos = +((num(db.rendicion.gastos) + p.reserva*cant)).toFixed(2);
-    extra = ' · $'+fmtMiles(p.reserva*cant)+' anotado en Gastos ✓';
+  if (p && p.reserva > 0 && confirm('¿Ya guardaste los $'+fmtMiles(p.reserva*cant)+' aparte para recomprar "'+p.nombre+'"?')){
+    extra = ' · $'+fmtMiles(p.reserva*cant)+' guardados aparte ✓';
+  } else if (p && p.reserva > 0){
+    extra = ' · ⚠️ guardá los $'+fmtMiles(p.reserva*cant)+' aparte';
   }
   guardar(); $('#mVenta').close(); render(); toast('Venta registrada ✓'+extra);
 };
