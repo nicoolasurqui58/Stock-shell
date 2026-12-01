@@ -947,21 +947,26 @@ $('#mHistGuardar').onclick = ()=>{
   x.dif = num($('#hDif').value);
   guardar(); $('#mHist').close(); render(); toast('Turno actualizado ✓');
 };
-/* ---------- Excel del cierre (.xlsx generado sin librerias) ---------- */
+/* ---------- Excel del cierre (.xlsx generado sin librerias, maxima compatibilidad) ---------- */
 const CRCT = (()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRCT[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
 function zipXLSX(files){
   const enc=new TextEncoder(); const partes=[],central=[]; let off=0;
+  const _d=new Date();
+  const DOS_T=((_d.getHours()<<11)|(_d.getMinutes()<<5)|(_d.getSeconds()>>1))&0xFFFF;
+  const DOS_D=(((_d.getFullYear()-1980)<<9)|((_d.getMonth()+1)<<5)|_d.getDate())&0xFFFF;
   files.forEach(f=>{
     const nom=enc.encode(f.n), dat=enc.encode(f.x), crc=crc32(dat);
     const loc=new Uint8Array(30+nom.length), dv=new DataView(loc.buffer);
     dv.setUint32(0,0x04034b50,true); dv.setUint16(4,20,true);
+    dv.setUint16(10,DOS_T,true); dv.setUint16(12,DOS_D,true);
     dv.setUint32(14,crc,true); dv.setUint32(18,dat.length,true); dv.setUint32(22,dat.length,true);
     dv.setUint16(26,nom.length,true);
     loc.set(nom,30);
     partes.push(loc,dat);
     const cen=new Uint8Array(46+nom.length), cv=new DataView(cen.buffer);
-    cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true);
+    cv.setUint32(0,0x02014b50,true); cv.setUint16(4,0x0314,true); cv.setUint16(6,20,true);
+    cv.setUint16(12,DOS_T,true); cv.setUint16(14,DOS_D,true);
     cv.setUint32(16,crc,true); cv.setUint32(20,dat.length,true); cv.setUint32(24,dat.length,true);
     cv.setUint16(28,nom.length,true); cv.setUint32(42,off,true);
     cen.set(nom,46);
@@ -976,26 +981,25 @@ function zipXLSX(files){
 }
 function escX(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function descargarExcel(s){
+  const strs=[], smp=new Map();
+  const S=t=>{ if(smp.has(t)) return smp.get(t); const id=strs.length; strs.push(t); smp.set(t,id); return id; };
   let r=0; const filas=[], merges=[];
   const cel=(col,v,st)=>{
     const estilo = (st==null) ? 0 : st;
     if(v===''||v==null||v===undefined) return '<c r="'+col+r+'" s="'+estilo+'"/>';
     if(typeof v==='number') return '<c r="'+col+r+'" s="'+estilo+'"><v>'+v+'</v></c>';
-    return '<c r="'+col+r+'" t="inlineStr" s="'+estilo+'"><is><t xml:space="preserve">'+escX(v)+'</t></is></c>';
+    return '<c r="'+col+r+'" t="s" s="'+estilo+'"><v>'+S(String(v))+'</v></c>';
   };
   const fila=(...cs)=>{ r++; filas.push('<row r="'+r+'"'+(r===1?' ht="32" customHeight="1"':(r===2?' ht="20" customHeight="1"':''))+'>'+cs.join('')+'</row>'); };
-  const titulo=(txt,st)=>{ r++; filas.push(['A','B','C','D','E'].map((c,i)=> i===0?('<c r="A'+r+'" t="inlineStr" s="'+st+'"><is><t xml:space="preserve">'+escX(txt)+'</t></is></c>'):('<c r="'+c+r+'" s="'+st+'"/>')).join('')); filas[filas.length-1]='<row r="'+r+'">'+filas[filas.length-1]+'</row>'; merges.push('A'+r+':E'+r); };
+  const titulo=(txt,st)=>{ r++; filas.push('<row r="'+r+'">'+['A','B','C','D','E'].map((c,i)=> i===0?('<c r="A'+r+'" t="s" s="'+st+'"><v>'+S(txt)+'</v></c>'):('<c r="'+c+r+'" s="'+st+'"/>')).join('')+'</row>'); merges.push('A'+r+':E'+r); };
   const filaT=(label,val,stL,stV)=>fila(cel('A',label,stL), cel('B','',stL), cel('C','',stL), cel('D',numv(val),stV), cel('E','',stL));
   const filaR=(label,val,st)=>fila(cel('A',label,st), cel('B','',st), cel('C','',st), cel('D',numv(val),st+1), cel('E','',st));
   const numv = v => { const n=+(+v||0); return +n.toFixed(2); };
-  /* estilos: 1 titulo · 2 seccion · 3 cabecera · 4 texto · 5 dinero · 6 numero · 7 negrita · 8 negrita$ · 9 negrita num
-     10/11 total · 12 etiqueta · 14 subtitulo · 15 centrado · 16/17/18 zebra · 19/20 rojo · 21/22 verde */
   titulo('NOVIGGO S.A. \u2014 RIVADAVIA', 1);
   titulo('CIERRE DE TURNO \u00b7 ESTACI\u00d3N DE SERVICIO', 14);
   fila(cel('A','Fecha:',12), cel('B',s.fecha,7), cel('C','Hora:',12), cel('D',s.hora,15), cel('E','',0));
   fila(cel('A','Encargado de turno:',12), cel('B','NICOL\u00c1S',7), cel('C','Turno N\u00b0:',12), cel('D','______',15), cel('E','',0));
   fila();
-  /* combustibles */
   titulo('VENTAS DE COMBUSTIBLES', 2);
   fila(cel('A','Surt.',3), cel('B','Producto',3), cel('C','Cantidad',3), cel('D','Precio',3), cel('E','Total',3));
   s.bombas.forEach(b=>{
@@ -1007,7 +1011,6 @@ function descargarExcel(s){
     fila(cel('A','\u2014',15), cel('B','Carga suelta: '+v.desc,4), cel('C',v.cant,6), cel('D',numv(v.unit),5), cel('E',numv(v.total),5));
   });
   filaT('TOTAL COMBUSTIBLE', s.totalComb, 10, 11);
-  /* ventas varios */
   fila();
   titulo('VENTAS VARIOS', 2);
   fila(cel('A','DESCRIPCION',3), cel('B','CANT.',3), cel('C','$ UNIT.',3), cel('D','TOTAL',3), cel('E','',3));
@@ -1018,7 +1021,6 @@ function descargarExcel(s){
          cel('B',v.cant,(i%2===1)?18:6), cel('C',numv(v.unit),(i%2===1)?17:5), cel('D',numv(v.total),(i%2===1)?17:5), cel('E','',(i%2===1)?16:4));
   });
   filaT('TOTAL VENTAS VARIOS', vv.reduce((x,v)=>x+v.total,0), 10, 11);
-  /* mercado pago */
   fila();
   titulo('MERC. PAGO', 2);
   const mpv = s.ventas.filter(v=>v.metodo==='mp');
@@ -1027,7 +1029,6 @@ function descargarExcel(s){
     fila(cel('A',v.origen?'Cobro MP':('Venta: '+v.desc),z), cel('B',v.hora,15), cel('C','',z), cel('D','',z), cel('E',numv(v.total),(i%2===1)?17:5));
   });
   filaT('TOTAL MERCADO PAGO', mpv.reduce((x,v)=>x+v.total,0), 10, 11);
-  /* rendicion */
   fila();
   titulo('RENDICION DE TURNO', 2);
   const rd=s.rendicion;
@@ -1041,11 +1042,14 @@ function descargarExcel(s){
   filaT('Deberia haber en efectivo', s.deberiaEf, 7, 8);
   const falt = s.dif < 0;
   filaT(falt?'FALTANTE':'SOBRANTE', Math.abs(s.dif), falt?19:21, falt?20:22);
-  /* planilla */
+  const sst='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="'+strs.length+'" uniqueCount="'+strs.length+'">'+
+    strs.map(t=>'<si><t xml:space="preserve">'+escX(t)+'</t></si>').join('')+'</sst>';
   const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
-    '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'+
-    '<sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews>'+
+    '<dimension ref="A1:E'+r+'"/>'+
+    '<sheetViews><sheetView workbookViewId="0"><selection activeCell="A1" sqref="A1"/></sheetView></sheetViews>'+
+    '<sheetFormatPr defaultRowHeight="15"/>'+
     '<cols><col min="1" max="1" width="38" customWidth="1"/><col min="2" max="2" width="26" customWidth="1"/>'+
     '<col min="3" max="3" width="14" customWidth="1"/><col min="4" max="4" width="16" customWidth="1"/>'+
     '<col min="5" max="5" width="16" customWidth="1"/></cols>'+
@@ -1060,17 +1064,28 @@ function descargarExcel(s){
     '<Default Extension="xml" ContentType="application/xml"/>'+
     '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
     '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'+
-    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+
+    '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>'+
+    '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'+
+    '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>';
   const RELS='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
-    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'+
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'+
+    '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>';
+  const CORE='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'+
+    '<dc:creator>Nicolas</dc:creator><cp:lastModifiedBy>Nicolas</cp:lastModifiedBy></cp:coreProperties>';
+  const APP='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Stock Shell</Application></Properties>';
   const WB='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
-    '<sheets><sheet name="Turno" sheetId="1" r:id="rId1"/></sheets></workbook>';
+    '<workbookPr/><sheets><sheet name="Turno" sheetId="1" r:id="rId1"/></sheets></workbook>';
   const WBR='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
     '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'+
-    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+
+    '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>';
   const ST='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
     '<numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/></numFmts>'+
@@ -1119,13 +1134,16 @@ function descargarExcel(s){
     '<xf numFmtId="164" fontId="4" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>'+
     '<xf numFmtId="0" fontId="5" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>'+
     '<xf numFmtId="164" fontId="5" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>'+
-    '</cellXfs></styleSheet>';
+    '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   const blob = zipXLSX([
     {n:'[Content_Types].xml', x:CT},
     {n:'_rels/.rels', x:RELS},
+    {n:'docProps/core.xml', x:CORE},
+    {n:'docProps/app.xml', x:APP},
     {n:'xl/workbook.xml', x:WB},
     {n:'xl/_rels/workbook.xml.rels', x:WBR},
     {n:'xl/styles.xml', x:ST},
+    {n:'xl/sharedStrings.xml', x:sst},
     {n:'xl/worksheets/sheet1.xml', x:sheet}
   ]);
   const a2=document.createElement('a');
