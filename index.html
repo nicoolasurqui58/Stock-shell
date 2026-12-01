@@ -922,67 +922,84 @@ function zipXLSX(files){
 }
 function escX(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function descargarExcel(s){
-  let r=0; const filas=[];
+  let r=0; const filas=[], merges=[];
   const cel=(col,v,st)=>{
-    if(v===''||v==null||v===undefined) return '';
-    const a=st?' s="'+st+'"':'';
-    if(typeof v==='number') return '<c r="'+col+r+'"'+a+'><v>'+v+'</v></c>';
-    return '<c r="'+col+r+'" t="inlineStr"'+a+'><is><t xml:space="preserve">'+escX(v)+'</t></is></c>';
+    const estilo = (st==null) ? 0 : st;
+    if(v===''||v==null||v===undefined) return '<c r="'+col+r+'" s="'+estilo+'"/>';
+    if(typeof v==='number') return '<c r="'+col+r+'" s="'+estilo+'"><v>'+v+'</v></c>';
+    return '<c r="'+col+r+'" t="inlineStr" s="'+estilo+'"><is><t xml:space="preserve">'+escX(v)+'</t></is></c>';
   };
-  const fila=(...cs)=>{ r++; filas.push('<row r="'+r+'">'+cs.join('')+'</row>'); };
+  const fila=(...cs)=>{ r++; filas.push('<row r="'+r+'"'+(r===1?' ht="32" customHeight="1"':(r===2?' ht="20" customHeight="1"':''))+'>'+cs.join('')+'</row>'); };
+  const titulo=(txt,st)=>{ r++; filas.push(['A','B','C','D','E'].map((c,i)=> i===0?('<c r="A'+r+'" t="inlineStr" s="'+st+'"><is><t xml:space="preserve">'+escX(txt)+'</t></is></c>'):('<c r="'+c+r+'" s="'+st+'"/>')).join('')); filas[filas.length-1]='<row r="'+r+'">'+filas[filas.length-1]+'</row>'; merges.push('A'+r+':E'+r); };
+  const filaT=(label,val,stL,stV)=>fila(cel('A',label,stL), cel('B','',stL), cel('C','',stL), cel('D',numv(val),stV), cel('E','',stL));
+  const filaR=(label,val,st)=>fila(cel('A',label,st), cel('B','',st), cel('C','',st), cel('D',numv(val),st+1), cel('E','',st));
   const numv = v => { const n=+(+v||0); return +n.toFixed(2); };
-  /* encabezado */
-  fila(cel('A','CIERRE DE TURNO',1), cel('D','Fecha:',1), cel('E',s.fecha));
-  fila(cel('A','NOVIGGO S.A. - RIVADAVIA'), cel('D','Hora:',1), cel('E',s.hora));
-  fila(cel('D','Turno:',1), cel('D',''), cel('E',''));
-  /* ventas de combustibles */
+  /* estilos: 1 titulo · 2 seccion · 3 cabecera · 4 texto · 5 dinero · 6 numero · 7 negrita · 8 negrita$ · 9 negrita num
+     10/11 total · 12 etiqueta · 14 subtitulo · 15 centrado · 16/17/18 zebra · 19/20 rojo · 21/22 verde */
+  titulo('NOVIGGO S.A. \u2014 RIVADAVIA', 1);
+  titulo('CIERRE DE TURNO \u00b7 ESTACI\u00d3N DE SERVICIO', 14);
+  fila(cel('A','Fecha:',12), cel('B',s.fecha,7), cel('C','Hora:',12), cel('D',s.hora,15), cel('E','',0));
+  fila(cel('A','Encargado de turno:',12), cel('B','NICOL\u00c1S',7), cel('C','Turno N\u00b0:',12), cel('D','______',15), cel('E','',0));
   fila();
-  fila(cel('A','VENTAS DE COMBUSTIBLES',1));
-  fila(cel('A','Surt.',1), cel('B','Producto',1), cel('C','Cantidad',1), cel('D','Precio',1), cel('E','Total',1));
+  /* combustibles */
+  titulo('VENTAS DE COMBUSTIBLES', 2);
+  fila(cel('A','Surt.',3), cel('B','Producto',3), cel('C','Cantidad',3), cel('D','Precio',3), cel('E','Total',3));
   s.bombas.forEach(b=>{
     const lt = (b.fin!=null && b.fin!=='') ? numv(b.fin-b.ini) : 0;
     const pr = +(s.preciosComb[b.tipo]||0);
-    fila(cel('A',b.id), cel('B',String(b.tipo).toUpperCase()), cel('C',lt), cel('D',pr,2), cel('E',numv(lt*pr),2));
+    fila(cel('A',b.id,15), cel('B',String(b.tipo).toUpperCase(),4), cel('C',lt,6), cel('D',pr,5), cel('E',numv(lt*pr),5));
   });
   s.ventas.filter(v=>v.comb).forEach(v=>{
-    fila(cel('A','-'), cel('B','Carga suelta: '+v.desc), cel('C',v.cant), cel('D',numv(v.unit),2), cel('E',numv(v.total),2));
+    fila(cel('A','\u2014',15), cel('B','Carga suelta: '+v.desc,4), cel('C',v.cant,6), cel('D',numv(v.unit),5), cel('E',numv(v.total),5));
   });
-  fila(cel('D','TOTAL COMBUSTIBLE',1), cel('E',numv(s.totalComb),3));
+  filaT('TOTAL COMBUSTIBLE', s.totalComb, 10, 11);
   /* ventas varios */
   fila();
-  fila(cel('A','VENTAS VARIOS',1));
-  fila(cel('A','DESCRIPCION',1), cel('B','CANT.',1), cel('C','$ UNIT.',1), cel('D','TOTAL',1));
+  titulo('VENTAS VARIOS', 2);
+  fila(cel('A','DESCRIPCION',3), cel('B','CANT.',3), cel('C','$ UNIT.',3), cel('D','TOTAL',3), cel('E','',3));
   const vv = s.ventas.filter(v=>!v.origen && !v.comb);
-  vv.forEach(v=>fila(
-    cel('A',v.desc+(v.metodo==='mp'?' (MP)':'')+(v.factura?' C/F':'')),
-    cel('B',v.cant), cel('C',numv(v.unit),2), cel('D',numv(v.total),2)));
-  fila(cel('C','TOTAL',1), cel('D',numv(vv.reduce((x,v)=>x+v.total,0)),3));
+  vv.forEach((v,i)=>{
+    const z = (i%2===1) ? 16 : 4;
+    fila(cel('A',v.desc+(v.metodo==='mp'?' (MP)':'')+(v.factura?' C/F':''),z),
+         cel('B',v.cant,(i%2===1)?18:6), cel('C',numv(v.unit),(i%2===1)?17:5), cel('D',numv(v.total),(i%2===1)?17:5), cel('E','',(i%2===1)?16:4));
+  });
+  filaT('TOTAL VENTAS VARIOS', vv.reduce((x,v)=>x+v.total,0), 10, 11);
   /* mercado pago */
   fila();
-  fila(cel('A','MERC. PAGO',1));
+  titulo('MERC. PAGO', 2);
   const mpv = s.ventas.filter(v=>v.metodo==='mp');
-  mpv.forEach(v=>fila(cel('A',v.origen?'Cobro MP':('Venta: '+v.desc)), cel('B',v.hora), cel('C',numv(v.total),2)));
-  fila(cel('B','TOTAL',1), cel('C',numv(mpv.reduce((x,v)=>x+v.total,0)),3));
+  mpv.forEach((v,i)=>{
+    const z = (i%2===1) ? 16 : 4;
+    fila(cel('A',v.origen?'Cobro MP':('Venta: '+v.desc),z), cel('B',v.hora,15), cel('C','',z), cel('D','',z), cel('E',numv(v.total),(i%2===1)?17:5));
+  });
+  filaT('TOTAL MERCADO PAGO', mpv.reduce((x,v)=>x+v.total,0), 10, 11);
   /* rendicion */
   fila();
-  fila(cel('A','RENDICION DE TURNO',1));
+  titulo('RENDICION DE TURNO', 2);
   const rd=s.rendicion;
-  fila(cel('A','Pesos (contado)'), cel('D',numv(rd.pesos),2));
-  fila(cel('A','Cta. cte.'), cel('D',numv(rd.ctacte),2));
-  fila(cel('A','Tarjetas (MP)'), cel('D',numv(s.totalMP),2));
-  fila(cel('A','Gastos'), cel('D',numv(rd.gastos),2));
-  fila(cel('A','Retiros'), cel('D',numv(rd.retiros),2));
-  fila(cel('A','TOTAL EN MANO (contado)',1), cel('D',numv(rd.pesos),3));
-  fila(cel('A','Total recaudado (efectivo + MP)',1), cel('D',numv(num(rd.pesos)+s.totalMP),3));
-  fila(cel('A','Deberia haber en efectivo',1), cel('D',numv(s.deberiaEf),3));
-  fila(cel('A', s.dif<0?'FALTANTE':'SOBRANTE',1), cel('D',numv(Math.abs(s.dif)),3));
-  /* armado de la planilla */
+  filaR('Pesos (contado)', num(rd.pesos), 4);
+  filaR('Cta. cte.', num(rd.ctacte), 4);
+  filaR('Tarjetas (MP)', s.totalMP, 4);
+  filaR('Gastos', num(rd.gastos), 4);
+  filaR('Retiros', num(rd.retiros), 4);
+  filaT('TOTAL EN MANO (contado)', num(rd.pesos), 7, 8);
+  filaT('Total recaudado (efectivo + MP)', num(rd.pesos)+s.totalMP, 7, 8);
+  filaT('Deberia haber en efectivo', s.deberiaEf, 7, 8);
+  const falt = s.dif < 0;
+  filaT(falt?'FALTANTE':'SOBRANTE', Math.abs(s.dif), falt?19:21, falt?20:22);
+  /* planilla */
   const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
-    '<cols><col min="1" max="1" width="36" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/>'+
-    '<col min="3" max="3" width="13" customWidth="1"/><col min="4" max="4" width="15" customWidth="1"/>'+
-    '<col min="5" max="5" width="15" customWidth="1"/></cols>'+
-    '<sheetData>'+filas.join('')+'</sheetData></worksheet>';
+    '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'+
+    '<sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews>'+
+    '<cols><col min="1" max="1" width="38" customWidth="1"/><col min="2" max="2" width="26" customWidth="1"/>'+
+    '<col min="3" max="3" width="14" customWidth="1"/><col min="4" max="4" width="16" customWidth="1"/>'+
+    '<col min="5" max="5" width="16" customWidth="1"/></cols>'+
+    '<sheetData>'+filas.join('')+'</sheetData>'+
+    '<mergeCells count="'+merges.length+'">'+merges.map(m=>'<mergeCell ref="'+m+'"/>').join('')+'</mergeCells>'+
+    '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>'+
+    '<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>'+
+    '</worksheet>';
   const CT='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
@@ -1002,14 +1019,53 @@ function descargarExcel(s){
     '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
   const ST='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
-    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'+
-    '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'+
-    '<borders count="1"><border/></borders>'+
-    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0"/></cellStyleXfs>'+
-    '<cellXfs count="4"><xf numFmtId="0" fontId="0" applyFont="1" applyNumberFormat="1"/>'+
-    '<xf numFmtId="0" fontId="1" applyFont="1" applyNumberFormat="1"/>'+
-    '<xf numFmtId="4" fontId="0" applyFont="1" applyNumberFormat="1"/>'+
-    '<xf numFmtId="4" fontId="1" applyFont="1" applyNumberFormat="1"/></cellXfs></styleSheet>';
+    '<numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/></numFmts>'+
+    '<fonts count="6">'+
+    '<font><sz val="11"/><color theme="1"/><name val="Calibri"/></font>'+
+    '<font><b/><sz val="11"/><color theme="1"/><name val="Calibri"/></font>'+
+    '<font><b/><sz val="16"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'+
+    '<font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'+
+    '<font><b/><sz val="11"/><color rgb="FFC00000"/><name val="Calibri"/></font>'+
+    '<font><b/><sz val="11"/><color rgb="FF1E7B34"/><name val="Calibri"/></font>'+
+    '</fonts>'+
+    '<fills count="6">'+
+    '<fill><patternFill patternType="none"/></fill>'+
+    '<fill><patternFill patternType="gray125"/></fill>'+
+    '<fill><patternFill patternType="solid"><fgColor rgb="FF1F3864"/><bgColor indexed="64"/></patternFill></fill>'+
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/><bgColor indexed="64"/></patternFill></fill>'+
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFF2F6FB"/><bgColor indexed="64"/></patternFill></fill>'+
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill>'+
+    '</fills>'+
+    '<borders count="2">'+
+    '<border><left/><right/><top/><bottom/><diagonal/></border>'+
+    '<border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border>'+
+    '</borders>'+
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+    '<cellXfs count="23">'+
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
+    '<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+    '<xf numFmtId="0" fontId="3" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>'+
+    '<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>'+
+    '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>'+
+    '<xf numFmtId="4" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>'+
+    '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/>'+
+    '<xf numFmtId="164" fontId="1" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/>'+
+    '<xf numFmtId="4" fontId="1" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/>'+
+    '<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>'+
+    '<xf numFmtId="164" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>'+
+    '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'+
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
+    '<xf numFmtId="0" fontId="1" fillId="5" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
+    '<xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1"/>'+
+    '<xf numFmtId="164" fontId="0" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1"/>'+
+    '<xf numFmtId="4" fontId="0" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1"/>'+
+    '<xf numFmtId="0" fontId="4" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>'+
+    '<xf numFmtId="164" fontId="4" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>'+
+    '<xf numFmtId="0" fontId="5" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>'+
+    '<xf numFmtId="164" fontId="5" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>'+
+    '</cellXfs></styleSheet>';
   const blob = zipXLSX([
     {n:'[Content_Types].xml', x:CT},
     {n:'_rels/.rels', x:RELS},
