@@ -922,7 +922,7 @@ $('#mCerrarOk').onclick = ()=>{
   db.productos.forEach(p=>{ p.iniTurno = p.cant; });
   arrastrarLecturas();
   guardar(); $('#mCerrar').close(); render(); toast('Turno cerrado ✓ · Excel descargado');
-  try{ descargarExcel(snap); }catch(e){ console.warn(e); }
+  try{ descargarExcel(snap); descargarXLS(snap); }catch(e){ console.warn(e); }
 };
 /* ---------- editar / borrar turnos del historial ---------- */
 let editHistIdx = null;
@@ -1149,6 +1149,66 @@ function descargarExcel(s){
   const a2=document.createElement('a');
   a2.href=URL.createObjectURL(blob);
   a2.download='Turno_'+s.fecha+'.xlsx';
+  document.body.appendChild(a2);
+  a2.click();
+  a2.remove();
+}
+function descargarXLS(s){
+  const numv = v => +(+v||0).toFixed(2);
+  const sec = t => '<tr><td colspan="5" style="background:#1f3864;color:#ffffff;font-weight:bold;font-size:12pt;padding:6px">'+t+'</td></tr>';
+  const th = t => '<td style="background:#d9e1f2;font-weight:bold;padding:4px;border:1px solid #b0b0b0;text-align:center">'+t+'</td>';
+  const td = t => '<td style="padding:4px;border:1px solid #d0d0d0">'+t+'</td>';
+  const tdm = t => '<td style="padding:4px;border:1px solid #d0d0d0;text-align:right">$ '+Number(t||0).toFixed(2)+'</td>';
+  const tdn = t => '<td style="padding:4px;border:1px solid #d0d0d0;text-align:right">'+Number(t||0).toFixed(2)+'</td>';
+  const tot = (t,v,extra) => '<tr><td colspan="3" style="font-weight:bold;padding:4px;border:1px solid #d0d0d0;background:#d9e1f2">'+t+'</td><td style="font-weight:bold;padding:4px;border:1px solid #d0d0d0;text-align:right;background:#d9e1f2'+(extra||'')+'">$ '+Number(v||0).toFixed(2)+'</td><td style="background:#d9e1f2;border:1px solid #d0d0d0"></td></tr>';
+  let h = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8">'+
+    '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Turno</x:Name>'+
+    '<x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->'+
+    '</head><body><table style="font-family:Calibri,Arial;font-size:11pt" cellspacing="0" cellpadding="0">';
+  h += '<tr><td colspan="5" style="background:#1f3864;color:#ffffff;font-weight:bold;font-size:16pt;padding:10px;text-align:center">NOVIGGO S.A. \u2014 RIVADAVIA</td></tr>';
+  h += '<tr><td colspan="5" style="background:#fff2cc;font-weight:bold;padding:6px;text-align:center">CIERRE DE TURNO \u00b7 ESTACI\u00d3N DE SERVICIO</td></tr>';
+  h += '<tr><td><b>Fecha:</b> '+escX(s.fecha)+'</td><td><b>Hora:</b> '+escX(s.hora)+'</td><td><b>Encargado de turno:</b> NICOL\u00c1S</td><td><b>Turno N\u00b0:</b> ______</td><td></td></tr>';
+  h += sec('VENTAS DE COMBUSTIBLES');
+  h += '<tr>'+th('Surt.')+th('Producto')+th('Cantidad')+th('Precio')+th('Total')+'</tr>';
+  s.bombas.forEach(b=>{
+    const lt = (b.fin!=null && b.fin!=='') ? numv(b.fin-b.ini) : 0;
+    const pr = +(s.preciosComb[b.tipo]||0);
+    h += '<tr>'+td(escX(b.id))+td(escX(String(b.tipo).toUpperCase()))+tdn(lt)+tdm(pr)+tdm(numv(lt*pr))+'</tr>';
+  });
+  s.ventas.filter(v=>v.comb).forEach(v=>{
+    h += '<tr>'+td('\u2014')+td(escX('Carga suelta: '+v.desc))+tdn(v.cant)+tdm(numv(v.unit))+tdm(numv(v.total))+'</tr>';
+  });
+  h += tot('TOTAL COMBUSTIBLE', s.totalComb);
+  h += sec('VENTAS VARIOS');
+  h += '<tr>'+th('DESCRIPCION')+th('CANT.')+th('$ UNIT.')+th('TOTAL')+th('')+'</tr>';
+  const vv = s.ventas.filter(v=>!v.origen && !v.comb);
+  vv.forEach(v=>{
+    h += '<tr>'+td(escX(v.desc+(v.metodo==='mp'?' (MP)':'')+(v.factura?' C/F':'')))+tdn(v.cant)+tdm(numv(v.unit))+tdm(numv(v.total))+'<td style="border:1px solid #d0d0d0"></td></tr>';
+  });
+  h += tot('TOTAL VENTAS VARIOS', vv.reduce((x,v)=>x+v.total,0));
+  h += sec('MERC. PAGO');
+  const mpv = s.ventas.filter(v=>v.metodo==='mp');
+  mpv.forEach(v=>{
+    h += '<tr>'+td(escX(v.origen?'Cobro MP':('Venta: '+v.desc)))+td(escX(v.hora))+'<td style="border:1px solid #d0d0d0"></td><td style="border:1px solid #d0d0d0"></td>'+tdm(numv(v.total))+'</tr>';
+  });
+  h += tot('TOTAL MERCADO PAGO', mpv.reduce((x,v)=>x+v.total,0));
+  h += sec('RENDICION DE TURNO');
+  const rd=s.rendicion;
+  h += '<tr>'+td('Pesos (contado)')+'<td style="border:1px solid #d0d0d0"></td><td style="border:1px solid #d0d0d0"></td>'+tdm(num(rd.pesos))+'<td style="border:1px solid #d0d0d0"></td></tr>';
+  h += '<tr>'+td('Cta. cte.')+'<td style="border:1px solid #d0d0d0"></td><td style="border:1px solid #d0d0d0"></td>'+tdm(num(rd.ctacte))+'<td style="border:1px solid #d0d0d0"></td></tr>';
+  h += '<tr>'+td('Tarjetas (MP)')+'<td style="border:1px solid #d0d0d0"></td><td style="border:1px solid #d0d0d0"></td>'+tdm(s.totalMP)+'<td style="border:1px solid #d0d0d0"></td></tr>';
+  h += '<tr>'+td('Gastos')+'<td style="border:1px solid #d0d0d0"></td><td style="border:1px solid #d0d0d0"></td>'+tdm(num(rd.gastos))+'<td style="border:1px solid #d0d0d0"></td></tr>';
+  h += '<tr>'+td('Retiros')+'<td style="border:1px solid #d0d0d0"></td><td style="border:1px solid #d0d0d0"></td>'+tdm(num(rd.retiros))+'<td style="border:1px solid #d0d0d0"></td></tr>';
+  h += '<tr><td colspan="3" style="font-weight:bold;padding:4px">'+('TOTAL EN MANO (contado)')+'</td><td style="font-weight:bold;text-align:right">$ '+Number(num(rd.pesos)||0).toFixed(2)+'</td><td></td></tr>';
+  h += '<tr><td colspan="3" style="font-weight:bold;padding:4px">Total recaudado (efectivo + MP)</td><td style="font-weight:bold;text-align:right">$ '+Number(num(rd.pesos)+s.totalMP||0).toFixed(2)+'</td><td></td></tr>';
+  h += '<tr><td colspan="3" style="font-weight:bold;padding:4px">Deberia haber en efectivo</td><td style="font-weight:bold;text-align:right">$ '+Number(s.deberiaEf||0).toFixed(2)+'</td><td></td></tr>';
+  const falt = s.dif < 0;
+  h += '<tr><td colspan="3" style="font-weight:bold;padding:4px;background:#fff2cc;color:'+(falt?'#c00000':'#1e7b34')+'">'+(falt?'FALTANTE':'SOBRANTE')+'</td><td style="font-weight:bold;text-align:right;background:#fff2cc;color:'+(falt?'#c00000':'#1e7b34')+'">$ '+Number(Math.abs(s.dif)||0).toFixed(2)+'</td><td style="background:#fff2cc"></td></tr>';
+  h += '</table></body></html>';
+  const blob = new Blob(['\ufeff'+h], {type:'application/vnd.ms-excel'});
+  const a2=document.createElement('a');
+  a2.href=URL.createObjectURL(blob);
+  a2.download='Turno_'+s.fecha+'_viejo.xls';
   document.body.appendChild(a2);
   a2.click();
   a2.remove();
