@@ -1006,8 +1006,8 @@ function descargarExcel(s){
     const lt = (b.fin!=null && b.fin!=='') ? numv(b.fin-b.ini) : 0;
     const pr = +(s.preciosComb[b.tipo]||0);
     fila(cel('A',b.id,15), cel('B',String(b.tipo).toUpperCase(),4), cel('C',lt,6), cel('D',pr,5), cel('E',numv(lt*pr),5));
-    const finTxt = (b.fin!=null && b.fin!=='') ? miles2(b.fin) : '\u2014';
-    fila(cel('A','',0), cel('B','Lectura inicial: '+miles2(b.ini)+' \u00B7 Lectura final: '+finTxt,4), cel('C','',0), cel('D','',0), cel('E','',0));
+    const finTxt = (b.fin!=null && b.fin!=='') ? lect2(b.fin) : 'sin dato';
+    fila(cel('A','',0), cel('B','Lectura inicial: '+lect2(b.ini),4), cel('C','',0), cel('D','Lectura final: '+finTxt,4), cel('E','',0));
   });
   s.ventas.filter(v=>v.comb).forEach(v=>{
     fila(cel('A','\u2014',15), cel('B','Carga suelta: '+v.desc,4), cel('C',v.cant,6), cel('D',numv(v.unit),5), cel('E',numv(v.total),5));
@@ -1176,8 +1176,8 @@ function descargarXLS(s){
     const lt = (b.fin!=null && b.fin!=='') ? numv(b.fin-b.ini) : 0;
     const pr = +(s.preciosComb[b.tipo]||0);
     h += '<tr>'+td(escX(b.id))+td(escX(String(b.tipo).toUpperCase()))+tdn(lt)+tdm(pr)+tdm(numv(lt*pr))+'</tr>';
-    const finTxt = (b.fin!=null && b.fin!=='') ? miles2(b.fin) : '\u2014';
-    h += '<tr><td style="border:none"></td><td colspan="4" style="padding:1px 4px;font-size:9.5pt;color:#555">Lectura inicial: '+miles2(b.ini)+' \u00B7 Lectura final: '+finTxt+'</td></tr>';
+    const finTxt = (b.fin!=null && b.fin!=='') ? lect2(b.fin) : 'sin dato';
+    h += '<tr><td></td><td style="padding:2px 4px">Lectura inicial: '+lect2(b.ini)+'</td><td></td><td style="padding:2px 4px">Lectura final: '+finTxt+'</td><td></td></tr>';
   });
   s.ventas.filter(v=>v.comb).forEach(v=>{
     h += '<tr>'+td('\u2014')+td(escX('Carga suelta: '+v.desc))+tdn(v.cant)+tdm(numv(v.unit))+tdm(numv(v.total))+'</tr>';
@@ -1207,7 +1207,8 @@ function descargarXLS(s){
   h += '<tr><td colspan="3" style="font-weight:bold;padding:4px">Total recaudado (efectivo + MP)</td><td style="font-weight:bold;text-align:right">$ '+miles2(num(rd.pesos)+s.totalMP)+'</td><td></td></tr>';
   h += '<tr><td colspan="3" style="font-weight:bold;padding:4px">Deberia haber en efectivo</td><td style="font-weight:bold;text-align:right">$ '+miles2(s.deberiaEf)+'</td><td></td></tr>';
   const falt = s.dif < 0;
-  h += '<tr><td colspan="3" style="font-weight:bold;padding:4px;background:#fff2cc;color:'+(falt?'#c00000':'#1e7b34')+'">'+(falt?'FALTANTE':'SOBRANTE')+'</td><td style="font-weight:bold;text-align:right;background:#fff2cc;color:'+(falt?'#c00000':'#1e7b34')+'">$ '+miles2(Math.abs(s.dif))+'</td><td style="background:#fff2cc"></td></tr>';
+  h += '<tr><td colspan="3" style="font-weight:bold;padding:4px">'+(falt?'FALTANTE':'SOBRANTE')+'</td><td style="font-weight:bold;text-align:right">$ '+miles2(Math.abs(s.dif))+'</td><td></td></tr>';
+  h += '<tr><td></td><td></td><td></td><td></td><td></td></tr>';
   h += '</table></body></html>';
   const blob = new Blob(['\ufeff'+h], {type:'application/vnd.ms-excel'});
   const a2=document.createElement('a');
@@ -1244,6 +1245,9 @@ function fmtMiles(v){
   return neg + entG + (decL ? ',' + decL : '');
 }
 
+function lect2(v){
+  return (+(+v||0)).toFixed(2).replace('.', ',');
+}
 function miles2(v){
   const n = +(+v||0);
   const neg = n < 0 ? '-' : '';
