@@ -266,6 +266,24 @@
   </div>
 </dialog>
 
+<dialog id="mHist">
+  <h3>Editar turno cerrado</h3>
+  <label>Fecha</label>
+  <input id="hFecha" type="date">
+  <label>Total en mano (contado) ($)</label>
+  <input id="hCaja" type="text" inputmode="decimal" placeholder="0,00">
+  <label>Ventas ($)</label>
+  <input id="hVentas" type="text" inputmode="decimal" placeholder="0,00">
+  <label>Combustible ($)</label>
+  <input id="hComb" type="text" inputmode="decimal" placeholder="0,00">
+  <label>Faltante (−) / Sobrante (+) ($)</label>
+  <input id="hDif" type="text" inputmode="decimal" placeholder="0,00">
+  <div class="acciones">
+    <button class="btn ghost" id="mHistCancelar">Cancelar</button>
+    <button class="btn ok" id="mHistGuardar">Guardar</button>
+  </div>
+</dialog>
+
 <script>
 'use strict';
 
@@ -854,12 +872,25 @@ function vDia(){
   });
   $('#confMP').addEventListener('change', e=>{ db.comisionMP = num(e.target.value); guardar(); toast('Comisión guardada ✓'); });
   const h = $('#hist');
-  db.historial.slice().reverse().forEach(x=>{
+  db.historial.map((x,i)=>({x,i})).reverse().forEach(({x,i})=>{
     const d = document.createElement('div');
     d.className = 'hist';
-    d.innerHTML = `<b>${x.fecha}</b>
-      <div class="mut" style="font-size:12.5px">Caja ${fmt(x.caja)} · Ventas ${fmt(x.ventas)} · Comb ${fmt(x.comb)}</div>
-      <b class="${x.dif<0?'rojo':'verde'}">${x.dif<0?'Faltante':'Sobrante'}: ${fmt(Math.abs(x.dif))}</b>`;
+    d.innerHTML = `<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start">
+      <div style="flex:1">
+        <b>${x.fecha}</b>
+        <div class="mut" style="font-size:12.5px">Caja ${fmt(x.caja)} · Ventas ${fmt(x.ventas)} · Comb ${fmt(x.comb)}</div>
+        <b class="${x.dif<0?'rojo':'verde'}">${x.dif<0?'Faltante':'Sobrante'}: ${fmt(Math.abs(x.dif))}</b>
+      </div>
+      <div style="display:flex; gap:6px">
+        <button class="btn ghost" style="min-height:40px; min-width:44px; padding:0 10px; font-size:16px" title="editar">✏️</button>
+        <button class="btn ghost" style="min-height:40px; min-width:44px; padding:0 10px; font-size:16px; color:#f87171" title="borrar">🗑️</button>
+      </div>
+    </div>`;
+    d.querySelectorAll('.btn')[0].onclick = ()=>abrirHistEdit(i);
+    d.querySelectorAll('.btn')[1].onclick = ()=>{
+      if (!confirm('¿Borrar el turno del ' + x.fecha + ' del historial? No se puede deshacer.')) return;
+      db.historial.splice(i,1); guardar(); render(); toast('Turno borrado');
+    };
     h.appendChild(d);
   });
 }
@@ -892,6 +923,29 @@ $('#mCerrarOk').onclick = ()=>{
   arrastrarLecturas();
   guardar(); $('#mCerrar').close(); render(); toast('Turno cerrado ✓ · Excel descargado');
   try{ descargarExcel(snap); }catch(e){ console.warn(e); }
+};
+/* ---------- editar / borrar turnos del historial ---------- */
+let editHistIdx = null;
+function abrirHistEdit(i){
+  const x = db.historial[i]; if (!x) return;
+  editHistIdx = i;
+  $('#hFecha').value = x.fecha || '';
+  $('#hCaja').value = x.caja ? String(x.caja).replace('.',',') : '';
+  $('#hVentas').value = x.ventas ? String(x.ventas).replace('.',',') : '';
+  $('#hComb').value = x.comb ? String(x.comb).replace('.',',') : '';
+  $('#hDif').value = x.dif ? String(x.dif).replace('.',',') : '';
+  $('#mHist').showModal();
+}
+$('#mHistCancelar').onclick = ()=>$('#mHist').close();
+$('#mHistGuardar').onclick = ()=>{
+  const x = db.historial[editHistIdx]; if (!x) return;
+  const f = $('#hFecha').value;
+  if (f) x.fecha = f;
+  x.caja = num($('#hCaja').value);
+  x.ventas = num($('#hVentas').value);
+  x.comb = num($('#hComb').value);
+  x.dif = num($('#hDif').value);
+  guardar(); $('#mHist').close(); render(); toast('Turno actualizado ✓');
 };
 /* ---------- Excel del cierre (.xlsx generado sin librerias) ---------- */
 const CRCT = (()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
