@@ -219,6 +219,17 @@
   <div class="row between" style="margin-top:12px; background:#0b1220; border-radius:10px; padding:12px">
     <span class="mut">Total</span><b class="big" id="vTotal" style="font-size:22px">$ 0,00</b>
   </div>
+  <div id="aparteBox" style="display:none; margin-top:10px; background:#0b1220; border-radius:10px; padding:12px">
+    <div class="row between">
+      <span class="mut">🔒 Aparte para recomprar</span>
+      <b id="aparteMonto" style="font-size:18px"></b>
+    </div>
+    <div id="apartePregunta" style="font-size:13px; margin-top:6px">¿Ya guardaste esa plata aparte?</div>
+    <div id="aparteBtns" style="display:flex; gap:8px; margin-top:8px">
+      <button class="btn ok" id="aparteSi" style="flex:1; min-height:44px">✓ Sí, ya la guardé</button>
+      <button class="btn ghost" id="aparteNo" style="flex:1; min-height:44px">✗ Todavía no</button>
+    </div>
+  </div>
   <div class="acciones">
     <button class="btn ghost" id="mVentaCancelar">Cancelar</button>
     <button class="btn ok" id="mVentaGuardar">Registrar</button>
@@ -263,7 +274,7 @@ const $  = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 
 let db = null;
-let metodoVenta = 'efectivo', metodoComb = 'efectivo';
+let metodoVenta = 'efectivo', metodoComb = 'efectivo', aparteOk = null;
 let editProdId = null;
 
 const fmt  = n => new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS'}).format(n||0);
@@ -450,13 +461,12 @@ function vStock(){
       <button class="plus"  aria-label="sumar">+</button>`;
     d.querySelector('.plus').onclick  = ()=>{ p.cant = +(p.cant+1).toFixed(2); guardar(); render(); };
     d.querySelector('.minus').onclick = ()=>{
-      if (p.cant > 0 && p.reserva > 0 && confirm('¿Vendiste "'+p.nombre+'"? ¿Pusiste los $'+fmtMiles(p.reserva)+' aparte para recomprar? (OK = se anota en Gastos)')){
+      if (p.cant > 0 && p.reserva > 0 && confirm('¿Vendiste "'+p.nombre+'"? ¿Ya guardaste los $'+fmtMiles(p.reserva)+' aparte para recomprar?')){
         p.cant = Math.max(0, +(p.cant-1).toFixed(2));
-        db.rendicion.gastos = +((num(db.rendicion.gastos) + p.reserva)).toFixed(2);
-        guardar(); render(); toast('$'+fmtMiles(p.reserva)+' anotado en Gastos ✓');
+        guardar(); render(); toast('Perfecto: $'+fmtMiles(p.reserva)+' guardados aparte ✓');
       } else {
         p.cant = Math.max(0, +(p.cant-1).toFixed(2)); guardar(); render();
-        if (p.reserva > 0) toast('Restado sin reserva — acordate de los $'+fmtMiles(p.reserva));
+        if (p.reserva > 0) toast('⚠️ No olvides guardar los $'+fmtMiles(p.reserva)+' aparte');
       }
     };
     d.querySelector('[data-edit]').onclick = ()=>abrirProd(p.id);
@@ -553,6 +563,7 @@ function vVentas(){
         <div class="mut" style="font-size:12px">${fmtN(v.cant)} × ${fmt(v.unit)}</div>
       </div>
       <span class="tag ${v.comb?'nf':(v.metodo==='mp'?'mp':'ef')}">${v.comb?'⛽ '+(v.metodo==='mp'?'MP':'EF'):(v.metodo==='mp'?'MP':'EF')}${v.factura?' · C/F':''}</span>
+      ${v.aparte ? `<span class="tag" style="color:${v.aparteOk?'#4ade80':'#f87171'}">🔒 $${fmtMiles(v.aparte)} ${v.aparteOk?'✓':'✗'}</span>` : ''}
       <b style="min-width:88px; text-align:right">${fmt(v.total)}</b>
       <button class="del" title="borrar">✕</button>`;
     d.querySelector('.del').onclick = ()=>{
@@ -574,16 +585,29 @@ function abrirVenta(){
   $('#vFactura').checked = false;
   $('#vEf').classList.add('sel'); $('#vMp').classList.remove('sel');
   $('#listaProd').innerHTML = db.productos.map(p=>`<option value="${esc(p.nombre)}">`).join('');
+  aparteOk = null; updAparte();
   $('#mVenta').showModal();
   setTimeout(()=>$('#vDesc').focus(), 50);
 }
 $('#vDesc').addEventListener('change', ()=>{
   const p = db.productos.find(x=>x.nombre === $('#vDesc').value);
   if (p && p.precio) $('#vPrecio').value = String(p.precio).replace('.',',');
-  calcVta();
+  aparteOk = null; calcVta(); updAparte();
 });
 function calcVta(){ $('#vTotal').textContent = fmt(num($('#vCant').value) * num($('#vPrecio').value)); }
-['vCant','vPrecio'].forEach(id=>$('#'+id).addEventListener('input', calcVta));
+['vCant','vPrecio'].forEach(id=>$('#'+id).addEventListener('input', ()=>{ calcVta(); updAparte(); }));
+function prodAparte(){ return db.productos.find(x=>x.nombre.toLowerCase() === $('#vDesc').value.trim().toLowerCase()); }
+function updAparte(){
+  const p = prodAparte(), box = $('#aparteBox');
+  if (!p || !(p.reserva > 0)){ box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  const marca = aparteOk===null ? '' : (aparteOk ? ' <span style="color:#4ade80">✓</span>' : ' <span style="color:#f87171">✗</span>');
+  $('#aparteMonto').innerHTML = '$'+fmtMiles(p.reserva*num($('#vCant').value)) + marca;
+  $('#apartePregunta').style.display = aparteOk===null ? 'block' : 'none';
+  $('#aparteBtns').style.display = aparteOk===null ? 'flex' : 'none';
+}
+$('#aparteSi').onclick = ()=>{ aparteOk = true; updAparte(); };
+$('#aparteNo').onclick = ()=>{ aparteOk = false; updAparte(); };
 $('#vEf').onclick = ()=>{ metodoVenta='efectivo'; $('#vEf').classList.add('sel'); $('#vMp').classList.remove('sel'); };
 $('#vMp').onclick = ()=>{ metodoVenta='mp'; $('#vMp').classList.add('sel'); $('#vEf').classList.remove('sel'); };
 $('#mVentaCancelar').onclick = ()=>$('#mVenta').close();
@@ -597,11 +621,11 @@ $('#mVentaGuardar').onclick = ()=>{
     p.cant = Math.max(0, +(p.cant - cant).toFixed(2));
   }
   db.ventas.push({id:uid(), fecha:hoyISO(), hora:new Date().toTimeString().slice(0,5),
-    desc, cant, unit, total:+(cant*unit).toFixed(2), metodo:metodoVenta, factura:$('#vFactura').checked, prodId:p?p.id:null, comb:false});
+    desc, cant, unit, total:+(cant*unit).toFixed(2), metodo:metodoVenta, factura:$('#vFactura').checked, prodId:p?p.id:null, comb:false, aparte:(p && p.reserva>0) ? +(p.reserva*cant).toFixed(2) : 0, aparteOk:(p && p.reserva>0) ? !!aparteOk : null});
   let extra = '';
-  if (p && p.reserva > 0 && confirm('¿Pusiste los $'+fmtMiles(p.reserva*cant)+' aparte para recomprar "'+p.nombre+'"? (OK = se anota en Gastos)')){
-    db.rendicion.gastos = +((num(db.rendicion.gastos) + p.reserva*cant)).toFixed(2);
-    extra = ' · $'+fmtMiles(p.reserva*cant)+' anotado en Gastos ✓';
+  if (p && p.reserva > 0){
+    if (aparteOk === null) aparteOk = confirm('¿Ya guardaste los $'+fmtMiles(p.reserva*cant)+' aparte para recomprar "'+p.nombre+'"?');
+    extra = aparteOk ? ' · $'+fmtMiles(p.reserva*cant)+' guardados aparte ✓' : ' · ⚠️ guardá los $'+fmtMiles(p.reserva*cant)+' aparte';
   }
   guardar(); $('#mVenta').close(); render(); toast('Venta registrada ✓'+extra);
 };
