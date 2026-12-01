@@ -873,14 +873,158 @@ function pedirCierre(){
 }
 $('#mCerrarCancelar').onclick = ()=>$('#mCerrar').close();
 $('#mCerrarOk').onclick = ()=>{
+  const snap = {
+    fecha: hoyISO(), hora: new Date().toTimeString().slice(0,5),
+    bombas: JSON.parse(JSON.stringify(db.bombas)),
+    preciosComb: {...db.preciosComb},
+    ventas: JSON.parse(JSON.stringify(delDia())),
+    rendicion: JSON.parse(JSON.stringify(db.rendicion)),
+    totalMP: +totalMet('mp').toFixed(2),
+    totalComb: totalComb(),
+    deberiaEf: deberiaEf(),
+    dif: difTurno()
+  };
   db.historial.push({fecha:hoyISO(), caja:totalRend(), ventas:totalDue(), comb:totalComb(),
     dif: difTurno(), ventasN:delDia().length});
   db.ventas = db.ventas.filter(v=>v.fecha !== hoyISO());
   db.rendicion = {pesos:0, ctacte:0, tarjetas:0, gastos:0, retiros:0};
   db.productos.forEach(p=>{ p.iniTurno = p.cant; });
   arrastrarLecturas();
-  guardar(); $('#mCerrar').close(); render(); toast('Turno cerrado ✓');
+  guardar(); $('#mCerrar').close(); render(); toast('Turno cerrado ✓ · Excel descargado');
+  try{ descargarExcel(snap); }catch(e){ console.warn(e); }
 };
+/* ---------- Excel del cierre (.xlsx generado sin librerias) ---------- */
+const CRCT = (()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRCT[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function zipXLSX(files){
+  const enc=new TextEncoder(); const partes=[],central=[]; let off=0;
+  files.forEach(f=>{
+    const nom=enc.encode(f.n), dat=enc.encode(f.x), crc=crc32(dat);
+    const loc=new Uint8Array(30+nom.length), dv=new DataView(loc.buffer);
+    dv.setUint32(0,0x04034b50,true); dv.setUint16(4,20,true);
+    dv.setUint32(14,crc,true); dv.setUint32(18,dat.length,true); dv.setUint32(22,dat.length,true);
+    dv.setUint16(26,nom.length,true);
+    loc.set(nom,30);
+    partes.push(loc,dat);
+    const cen=new Uint8Array(46+nom.length), cv=new DataView(cen.buffer);
+    cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true);
+    cv.setUint32(16,crc,true); cv.setUint32(20,dat.length,true); cv.setUint32(24,dat.length,true);
+    cv.setUint16(28,nom.length,true); cv.setUint32(42,off,true);
+    cen.set(nom,46);
+    central.push(cen);
+    off+=loc.length+dat.length;
+  });
+  let cenSize=0; central.forEach(c=>cenSize+=c.length);
+  const fin=new Uint8Array(22), fv=new DataView(fin.buffer);
+  fv.setUint32(0,0x06054b50,true); fv.setUint16(8,files.length,true); fv.setUint16(10,files.length,true);
+  fv.setUint32(12,cenSize,true); fv.setUint32(16,off,true);
+  return new Blob(partes.concat(central,[fin]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function escX(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function descargarExcel(s){
+  let r=0; const filas=[];
+  const cel=(col,v,st)=>{
+    if(v===''||v==null||v===undefined) return '';
+    const a=st?' s="'+st+'"':'';
+    if(typeof v==='number') return '<c r="'+col+r+'"'+a+'><v>'+v+'</v></c>';
+    return '<c r="'+col+r+'" t="inlineStr"'+a+'><is><t xml:space="preserve">'+escX(v)+'</t></is></c>';
+  };
+  const fila=(...cs)=>{ r++; filas.push('<row r="'+r+'">'+cs.join('')+'</row>'); };
+  const numv = v => { const n=+(+v||0); return +n.toFixed(2); };
+  /* encabezado */
+  fila(cel('A','CIERRE DE TURNO',1), cel('D','Fecha:',1), cel('E',s.fecha));
+  fila(cel('A','NOVIGGO S.A. - RIVADAVIA'), cel('D','Hora:',1), cel('E',s.hora));
+  fila(cel('D','Turno:',1), cel('D',''), cel('E',''));
+  /* ventas de combustibles */
+  fila();
+  fila(cel('A','VENTAS DE COMBUSTIBLES',1));
+  fila(cel('A','Surt.',1), cel('B','Producto',1), cel('C','Cantidad',1), cel('D','Precio',1), cel('E','Total',1));
+  s.bombas.forEach(b=>{
+    const lt = (b.fin!=null && b.fin!=='') ? numv(b.fin-b.ini) : 0;
+    const pr = +(s.preciosComb[b.tipo]||0);
+    fila(cel('A',b.id), cel('B',String(b.tipo).toUpperCase()), cel('C',lt), cel('D',pr,2), cel('E',numv(lt*pr),2));
+  });
+  s.ventas.filter(v=>v.comb).forEach(v=>{
+    fila(cel('A','-'), cel('B','Carga suelta: '+v.desc), cel('C',v.cant), cel('D',numv(v.unit),2), cel('E',numv(v.total),2));
+  });
+  fila(cel('D','TOTAL COMBUSTIBLE',1), cel('E',numv(s.totalComb),3));
+  /* ventas varios */
+  fila();
+  fila(cel('A','VENTAS VARIOS',1));
+  fila(cel('A','DESCRIPCION',1), cel('B','CANT.',1), cel('C','$ UNIT.',1), cel('D','TOTAL',1));
+  const vv = s.ventas.filter(v=>!v.origen && !v.comb);
+  vv.forEach(v=>fila(
+    cel('A',v.desc+(v.metodo==='mp'?' (MP)':'')+(v.factura?' C/F':'')),
+    cel('B',v.cant), cel('C',numv(v.unit),2), cel('D',numv(v.total),2)));
+  fila(cel('C','TOTAL',1), cel('D',numv(vv.reduce((x,v)=>x+v.total,0)),3));
+  /* mercado pago */
+  fila();
+  fila(cel('A','MERC. PAGO',1));
+  const mpv = s.ventas.filter(v=>v.metodo==='mp');
+  mpv.forEach(v=>fila(cel('A',v.origen?'Cobro MP':('Venta: '+v.desc)), cel('B',v.hora), cel('C',numv(v.total),2)));
+  fila(cel('B','TOTAL',1), cel('C',numv(mpv.reduce((x,v)=>x+v.total,0)),3));
+  /* rendicion */
+  fila();
+  fila(cel('A','RENDICION DE TURNO',1));
+  const rd=s.rendicion;
+  fila(cel('A','Pesos (contado)'), cel('D',numv(rd.pesos),2));
+  fila(cel('A','Cta. cte.'), cel('D',numv(rd.ctacte),2));
+  fila(cel('A','Tarjetas (MP)'), cel('D',numv(s.totalMP),2));
+  fila(cel('A','Gastos'), cel('D',numv(rd.gastos),2));
+  fila(cel('A','Retiros'), cel('D',numv(rd.retiros),2));
+  fila(cel('A','TOTAL EN MANO (contado)',1), cel('D',numv(rd.pesos),3));
+  fila(cel('A','Total recaudado (efectivo + MP)',1), cel('D',numv(num(rd.pesos)+s.totalMP),3));
+  fila(cel('A','Deberia haber en efectivo',1), cel('D',numv(s.deberiaEf),3));
+  fila(cel('A', s.dif<0?'FALTANTE':'SOBRANTE',1), cel('D',numv(Math.abs(s.dif)),3));
+  /* armado de la planilla */
+  const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    '<cols><col min="1" max="1" width="36" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/>'+
+    '<col min="3" max="3" width="13" customWidth="1"/><col min="4" max="4" width="15" customWidth="1"/>'+
+    '<col min="5" max="5" width="15" customWidth="1"/></cols>'+
+    '<sheetData>'+filas.join('')+'</sheetData></worksheet>';
+  const CT='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+    '<Default Extension="xml" ContentType="application/xml"/>'+
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
+    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'+
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
+  const RELS='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  const WB='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+    '<sheets><sheet name="Turno" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  const WBR='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'+
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+  const ST='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'+
+    '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'+
+    '<borders count="1"><border/></borders>'+
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0"/></cellStyleXfs>'+
+    '<cellXfs count="4"><xf numFmtId="0" fontId="0" applyFont="1" applyNumberFormat="1"/>'+
+    '<xf numFmtId="0" fontId="1" applyFont="1" applyNumberFormat="1"/>'+
+    '<xf numFmtId="4" fontId="0" applyFont="1" applyNumberFormat="1"/>'+
+    '<xf numFmtId="4" fontId="1" applyFont="1" applyNumberFormat="1"/></cellXfs></styleSheet>';
+  const blob = zipXLSX([
+    {n:'[Content_Types].xml', x:CT},
+    {n:'_rels/.rels', x:RELS},
+    {n:'xl/workbook.xml', x:WB},
+    {n:'xl/_rels/workbook.xml.rels', x:WBR},
+    {n:'xl/styles.xml', x:ST},
+    {n:'xl/worksheets/sheet1.xml', x:sheet}
+  ]);
+  const a2=document.createElement('a');
+  a2.href=URL.createObjectURL(blob);
+  a2.download='Turno_'+s.fecha+'.xlsx';
+  document.body.appendChild(a2);
+  a2.click();
+  a2.remove();
+}
 function exportar(){
   const filas = [['Fecha','Hora','Descripción','Cantidad','Precio unit.','Total','Método','Factura','Combustible']];
   db.ventas.forEach(v=>filas.push([v.fecha,v.hora,v.desc,v.cant,v.unit,v.total,v.metodo==='mp'?'Mercado Pago':'Efectivo',v.factura?'C/F':'S/F',v.comb?'Sí':'No']));
