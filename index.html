@@ -1035,11 +1035,17 @@ function descargarExcel(s){
   fila();
   titulo('RENDICION DE TURNO', 2);
   const rd=s.rendicion;
-  filaR('Pesos (contado)', num(rd.pesos), 4);
-  filaR('Cta. cte.', num(rd.ctacte), 4);
-  filaR('Tarjetas (MP)', s.totalMP, 4);
-  filaR('Gastos', num(rd.gastos), 4);
-  filaR('Retiros', num(rd.retiros), 4);
+  filaR('Pesos (contado)', num(rd.pesos), 7);
+  filaR('Cta. cte.', num(rd.ctacte), 7);
+  filaR('Tarjetas (MP)', s.totalMP, 7);
+  filaR('Gastos', num(rd.gastos), 7);
+  filaR('Retiros', num(rd.retiros), 7);
+  const venCF = s.ventas.filter(v=>!v.origen && !v.comb && v.factura).reduce((x,v)=>x+v.total,0);
+  const venSF = s.ventas.filter(v=>!v.origen && !v.comb && !v.factura).reduce((x,v)=>x+v.total,0);
+  filaR('Combustible total', s.totalComb, 7);
+  filaR('Ventas C/F', venCF, 7);
+  filaR('Ventas S/F', venSF, 7);
+  filaT('Total (combustible + ventas)', numv(s.totalComb+venCF+venSF), 7, 8);
   filaT('TOTAL EN MANO (contado)', num(rd.pesos), 7, 8);
   filaT('Total recaudado (efectivo + MP)', num(rd.pesos)+s.totalMP, 7, 8);
   filaT('Deberia haber en efectivo', s.deberiaEf, 7, 8);
@@ -1049,11 +1055,11 @@ function descargarExcel(s){
     fila();
     const esGarrafa = p => /garrafa/i.test(p.n);
     const esHielo = p => /hielo/i.test(p.n);
-    const bloque = (titulo2, lista) => {
+    const bloque = (titulo2, lista, heads) => {
       if (!lista.length) return;
       fila();
       titulo(titulo2, 2);
-      fila(cel('A','PRODUCTO',3), cel('B','INIC.',3), cel('C','VEND.',3), cel('D','QUEDA',3), cel('E','',3));
+      fila(cel('A',heads[0],3), cel('B',heads[1],3), cel('C',heads[2],3), cel('D',heads[3],3), cel('E',heads[4]||'',3));
       lista.forEach(p=>{
         const vend = s.ventas.filter(v=>v.prodId===p.id).reduce((x,v)=>x+v.cant,0);
         fila(cel('A',p.n,4),
@@ -1062,9 +1068,9 @@ function descargarExcel(s){
              cel('D',(p.i==null?'':numv(p.i-vend)),4), cel('E','',4));
       });
     };
-    bloque('STOCK DEL TURNO', s.productos.filter(p=>!esGarrafa(p) && !esHielo(p)));
-    bloque('GARRAFAS', s.productos.filter(esGarrafa));
-    bloque('HIELO', s.productos.filter(esHielo));
+    bloque('STOCK DEL TURNO', s.productos.filter(p=>!esGarrafa(p) && !esHielo(p)), ['PRODUCTO','INIC.','VEND.','QUEDA','']);
+    bloque('GARRAFAS', s.productos.filter(esGarrafa), ['PRODUCTO','STOK INICIO','ENTRA COMPRA','SALIDA VENTA','STOK FINAL']);
+    bloque('HIELO', s.productos.filter(esHielo), ['PRODUCTO','STOK INICIO','ENTRA COMPRA','SALIDA VENTA','STOK FINAL']);
   }
   const sst='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="'+strs.length+'" uniqueCount="'+strs.length+'">'+
@@ -1186,6 +1192,7 @@ function descargarXLS(s){
   const tdm = t => '<td style="padding:5px 8px;'+B+';text-align:right">$ '+miles2(t)+'</td>';
   const tdn = t => '<td style="padding:5px 8px;'+B+';text-align:right">'+miles2(t)+'</td>';
   const td0 = t => '<td style="padding:5px 8px">'+t+'</td>';
+  const tdb = t => '<td style="padding:5px 8px;font-weight:bold">'+t+'</td>';
   const tdm0 = t => '<td style="padding:5px 8px;text-align:right">$ '+miles2(t)+'</td>';
   const tdn0 = t => '<td style="padding:5px 8px;text-align:right">'+miles2(t)+'</td>';
   const th0 = (t,w) => '<td width="'+w+'" style="background:#d9e1f2;font-weight:bold;padding:5px 6px;text-align:center;width:'+w+'pt">'+t+'</td>';
@@ -1240,11 +1247,17 @@ function descargarXLS(s){
   h += tot0('TOTAL MERCADO PAGO', mpv.reduce((x,v)=>x+v.total,0));
   h += sec('RENDICION DE TURNO');
   const rd=s.rendicion;
-  h += '<tr>'+td0('Pesos (contado)')+'<td colspan="2"></td>'+tdm0(num(rd.pesos))+'<td colspan="3"></td></tr>';
-  h += '<tr>'+td0('Cta. cte.')+'<td colspan="2"></td>'+tdm0(num(rd.ctacte))+'<td colspan="3"></td></tr>';
-  h += '<tr>'+td0('Tarjetas (MP)')+'<td colspan="2"></td>'+tdm0(s.totalMP)+'<td colspan="3"></td></tr>';
-  h += '<tr>'+td0('Gastos')+'<td colspan="2"></td>'+tdm0(num(rd.gastos))+'<td colspan="3"></td></tr>';
-  h += '<tr>'+td0('Retiros')+'<td colspan="2"></td>'+tdm0(num(rd.retiros))+'<td colspan="3"></td></tr>';
+  h += '<tr>'+tdb('Pesos (contado)')+'<td colspan="2"></td>'+tdm0(num(rd.pesos))+'<td colspan="3"></td></tr>';
+  h += '<tr>'+tdb('Cta. cte.')+'<td colspan="2"></td>'+tdm0(num(rd.ctacte))+'<td colspan="3"></td></tr>';
+  h += '<tr>'+tdb('Tarjetas (MP)')+'<td colspan="2"></td>'+tdm0(s.totalMP)+'<td colspan="3"></td></tr>';
+  h += '<tr>'+tdb('Gastos')+'<td colspan="2"></td>'+tdm0(num(rd.gastos))+'<td colspan="3"></td></tr>';
+  h += '<tr>'+tdb('Retiros')+'<td colspan="2"></td>'+tdm0(num(rd.retiros))+'<td colspan="3"></td></tr>';
+  const venCF = s.ventas.filter(v=>!v.origen && !v.comb && v.factura).reduce((x,v)=>x+v.total,0);
+  const venSF = s.ventas.filter(v=>!v.origen && !v.comb && !v.factura).reduce((x,v)=>x+v.total,0);
+  h += '<tr>'+tdb('Combustible total:')+'<td colspan="2"></td>'+tdm0(s.totalComb)+'<td colspan="3"></td></tr>';
+  h += '<tr>'+tdb('Ventas C/F:')+'<td colspan="2"></td>'+tdm0(venCF)+'<td colspan="3"></td></tr>';
+  h += '<tr>'+tdb('Ventas S/F:')+'<td colspan="2"></td>'+tdm0(venSF)+'<td colspan="3"></td></tr>';
+  h += totBold('Total:', numv(s.totalComb+venCF+venSF));
   h += totBold('TOTAL EN MANO (contado)', num(rd.pesos));
   h += totBold('Total recaudado (efectivo + MP)', num(rd.pesos)+s.totalMP);
   h += totBold('Deberia haber en efectivo', s.deberiaEf);
@@ -1289,18 +1302,30 @@ function descargarXLS(s){
     }
     const gs = s.productos.filter(esGarrafa);
     const hs = s.productos.filter(esHielo);
-    if (gs.length){
-      h += banner('GARRAFAS');
-      h += cabe;
-      filaGrilla(gs);
-      h += '<tr><td colspan="8"></td></tr>';
-    }
-    if (hs.length){
-      h += banner('HIELO');
-      h += cabe;
-      filaGrilla(hs);
-      h += '<tr><td colspan="8"></td></tr>';
-    }
+    h += '</table>';
+    const sc5 = t => '<td style="padding:2px 4px;'+B+'">'+t+'</td>';
+    const cc5 = t => '<td style="padding:2px 4px;'+B+';text-align:center">'+t+'</td>';
+    const cv5 = t => '<td style="padding:2px 4px;'+B+';text-align:center;background:#f2f2f2">'+t+'</td>';
+    const sh5 = (t,w) => '<td width="'+w+'" style="background:#d9e1f2;font-weight:bold;padding:2px 4px;'+B+';text-align:center;width:'+w+'pt">'+t+'</td>';
+    const cajaGH = (titulo2, lista) => {
+      h += '<div style="height:10pt"></div>';
+      h += '<table style="font-family:Calibri,Arial;font-size:15pt;border-collapse:collapse;width:480pt" cellspacing="0" cellpadding="0">'+
+        '<col width="213" style="width:160pt"><col width="107" style="width:80pt"><col width="107" style="width:80pt"><col width="107" style="width:80pt"><col width="107" style="width:80pt">';
+      h += '<tr><td colspan="5" style="background:#1f3864;color:#ffffff;font-weight:bold;font-size:16pt;padding:5px 8px;text-align:center;letter-spacing:1px">'+titulo2+'</td></tr>';
+      h += '<tr>'+sh5('PRODUCTO',160)+sh5('STOK INICIO',80)+sh5('ENTRA COMPRA',80)+sh5('SALIDA VENTA',80)+sh5('STOK FINAL',80)+'</tr>';
+      lista.forEach(p=>{
+        const vend = vendDe(p);
+        h += '<tr>'+sc5('<b>'+escX(p.n)+'</b>')+
+          cc5(p.i==null?'':cant2(p.i))+
+          '<td style="padding:2px 4px;'+B+';text-align:center"></td>'+
+          (vend?cv5(cant2(vend)):cc5(''))+
+          cc5((p.i==null)?'':cant2(numv(p.i-vend)))+
+          '</tr>';
+      });
+      h += '</table>';
+    };
+    if (gs.length) cajaGH('GARRAFAS', gs);
+    if (hs.length) cajaGH('HIELO', hs);
   }
   h += '</body></html>';
   const blob = new Blob(['\ufeff'+h], {type:'application/vnd.ms-excel'});
