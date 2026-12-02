@@ -1187,7 +1187,7 @@ function descargarXLS(s){
   const tot = (t,v,extra) => '<tr><td colspan="3" style="font-weight:bold;padding:4px;border:.75pt solid #808080;background:#d9e1f2">'+t+'</td><td style="font-weight:bold;padding:4px;border:.75pt solid #808080;text-align:right;background:#d9e1f2'+(extra||'')+'">$ '+miles2(v)+'</td><td style="background:#d9e1f2;border:.75pt solid #808080"></td></tr>';
   let h = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8">'+
     '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Turno</x:Name>'+
-    '<x:WorksheetOptions><x:DisplayGridlines/><x:Print><x:LeftMargin>40</x:LeftMargin><x:RightMargin>40</x:RightMargin><x:TopMargin>50</x:TopMargin><x:BottomMargin>50</x:BottomMargin></x:Print></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->'+
+    '<x:WorksheetOptions><x:DisplayGridlines/><x:FitToPage/><x:Print><x:ValidPrinterInfo/><x:FitWidth>1</x:FitWidth><x:FitHeight>1</x:FitHeight><x:LeftMargin>40</x:LeftMargin><x:RightMargin>40</x:RightMargin><x:TopMargin>50</x:TopMargin><x:BottomMargin>50</x:BottomMargin></x:Print></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->'+
     '</head><body><table style="font-family:Calibri,Arial;font-size:11pt;border-collapse:collapse;width:480pt" cellspacing="0" cellpadding="0">'+
     '<col width="227" style="width:170pt">'+
     '<col width="147" style="width:110pt">'+
