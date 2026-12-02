@@ -350,6 +350,10 @@
 
 <script>
 'use strict';
+/* Compatibilidad navegadores viejos (XP): NodeList.forEach no existe en Chrome < 51 */
+if (typeof NodeList !== 'undefined' && !NodeList.prototype.forEach){
+  NodeList.prototype.forEach = Array.prototype.forEach;
+}
 
 const LS = 'stockshell_v1';
 const $  = s => document.querySelector(s);
