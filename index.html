@@ -971,7 +971,7 @@ $('#mCerrarOk').onclick = ()=>{
   const snap = {
     fecha: hoyISO(), hora: new Date().toTimeString().slice(0,5),
     bombas: JSON.parse(JSON.stringify(db.bombas)),
-    preciosComb: {...db.preciosComb},
+    preciosComb: Object.assign({}, db.preciosComb),
     productos: db.productos.map(p=>({id:p.id, n:p.nombre, i:(p.iniTurno==null?null:p.iniTurno), c:p.cant})),
     ventas: JSON.parse(JSON.stringify(delDia())),
     rendicion: JSON.parse(JSON.stringify(db.rendicion)),
