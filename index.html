@@ -908,6 +908,7 @@ $('#mCerrarOk').onclick = ()=>{
     fecha: hoyISO(), hora: new Date().toTimeString().slice(0,5),
     bombas: JSON.parse(JSON.stringify(db.bombas)),
     preciosComb: {...db.preciosComb},
+    productos: db.productos.map(p=>({id:p.id, n:p.nombre, i:(p.iniTurno==null?null:p.iniTurno), c:p.cant})),
     ventas: JSON.parse(JSON.stringify(delDia())),
     rendicion: JSON.parse(JSON.stringify(db.rendicion)),
     totalMP: +totalMet('mp').toFixed(2),
@@ -1044,6 +1045,27 @@ function descargarExcel(s){
   filaT('Deberia haber en efectivo', s.deberiaEf, 7, 8);
   const falt = s.dif < 0;
   filaT(falt?'FALTANTE':'SOBRANTE', Math.abs(s.dif), falt?19:21, falt?20:22);
+  if (s.productos && s.productos.length){
+    fila();
+    titulo('STOCK DEL TURNO', 2);
+    fila(cel('A','PRODUCTO',3), cel('B','AL INICIAR',3), cel('C','VENDIDOS',3), cel('D','QUEDA AL CERRAR',3), cel('E','',3));
+    s.productos.forEach(p=>{
+      const vend = s.ventas.filter(v=>v.prodId===p.id).reduce((x,v)=>x+v.cant,0);
+      fila(cel('A',p.n,4),
+           cel('B',(p.i==null?'':numv(p.i)),6),
+           cel('C',(vend?numv(vend):''),6),
+           cel('D','',4), cel('E','',4));
+    });
+    ['Nafta S\u00faper','Gas Oil'].forEach(tipo=>{
+      const b = s.bombas.find(x=>x.tipo===tipo);
+      const ltB = (b && b.fin!=null && b.fin!=='') ? numv(b.fin-b.ini) : 0;
+      const ltV = s.ventas.filter(v=>v.comb && v.desc===tipo).reduce((x,v)=>x+v.cant,0);
+      fila(cel('A',String(tipo).toUpperCase()+' (tanque)',4),
+           cel('B','',4),
+           cel('C',(ltB+ltV ? numv(ltB+ltV) : ''),6),
+           cel('D','',4), cel('E','',4));
+    });
+  }
   const sst='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="'+strs.length+'" uniqueCount="'+strs.length+'">'+
     strs.map(t=>'<si><t xml:space="preserve">'+escX(t)+'</t></si>').join('')+'</sst>';
@@ -1208,7 +1230,26 @@ function descargarXLS(s){
   h += '<tr><td colspan="3" style="font-weight:bold;padding:4px">Deberia haber en efectivo</td><td style="font-weight:bold;text-align:right">$ '+miles2(s.deberiaEf)+'</td><td></td></tr>';
   const falt = s.dif < 0;
   h += '<tr><td colspan="3" style="font-weight:bold;padding:4px">'+(falt?'FALTANTE':'SOBRANTE')+'</td><td style="font-weight:bold;text-align:right">$ '+miles2(Math.abs(s.dif))+'</td><td></td></tr>';
-  h += '<tr><td></td><td></td><td></td><td></td><td></td></tr>';
+  if (s.productos && s.productos.length){
+    h += sec('STOCK DEL TURNO');
+    h += '<tr>'+th('PRODUCTO',190)+th('AL INICIAR',120)+th('VENDIDOS',60)+'<td colspan="2" width="165" style="background:#d9e1f2;font-weight:bold;padding:5px 6px;border:1px solid #b0b0b0;text-align:center;width:165pt">QUEDA AL CERRAR</td></tr>';
+    s.productos.forEach(p=>{
+      const vend = s.ventas.filter(v=>v.prodId===p.id).reduce((x,v)=>x+v.cant,0);
+      h += '<tr>'+td(escX(p.n))+
+        '<td style="padding:5px 8px;border:1px solid #d0d0d0;text-align:right">'+(p.i==null?'':cant2(p.i))+'</td>'+
+        '<td style="padding:5px 8px;border:1px solid #d0d0d0;text-align:right">'+(vend?cant2(vend):'')+'</td>'+
+        '<td colspan="2" style="padding:5px 8px;border:1px solid #d0d0d0"></td></tr>';
+    });
+    ['Nafta S\u00faper','Gas Oil'].forEach(tipo=>{
+      const b = s.bombas.find(x=>x.tipo===tipo);
+      const ltB = (b && b.fin!=null && b.fin!=='') ? numv(b.fin-b.ini) : 0;
+      const ltV = s.ventas.filter(v=>v.comb && v.desc===tipo).reduce((x,v)=>x+v.cant,0);
+      h += '<tr>'+td('<b>'+escX(String(tipo).toUpperCase())+' (tanque)</b>')+
+        '<td style="padding:5px 8px;border:1px solid #d0d0d0;text-align:right"></td>'+
+        '<td style="padding:5px 8px;border:1px solid #d0d0d0;text-align:right">'+(ltB+ltV ? cant2(numv(ltB+ltV))+' L' : '')+'</td>'+
+        '<td colspan="2" style="padding:5px 8px;border:1px solid #d0d0d0"></td></tr>';
+    });
+  }
   h += '</table></body></html>';
   const blob = new Blob(['\ufeff'+h], {type:'application/vnd.ms-excel'});
   const a2=document.createElement('a');
@@ -1245,6 +1286,10 @@ function fmtMiles(v){
   return neg + entG + (decL ? ',' + decL : '');
 }
 
+function cant2(v){
+  const n = +(+v||0);
+  return (Math.abs(n % 1) < 1e-9) ? String(Math.round(n)) : String(+n.toFixed(2)).replace('.', ',');
+}
 function lect2(v){
   return (+(+v||0)).toFixed(2).replace('.', ',');
 }
