@@ -1047,24 +1047,24 @@ function descargarExcel(s){
   filaT(falt?'FALTANTE':'SOBRANTE', Math.abs(s.dif), falt?19:21, falt?20:22);
   if (s.productos && s.productos.length){
     fila();
-    titulo('STOCK DEL TURNO', 2);
-    fila(cel('A','PRODUCTO',3), cel('B','INIC.',3), cel('C','VEND.',3), cel('D','QUEDA',3), cel('E','',3));
-    s.productos.forEach(p=>{
-      const vend = s.ventas.filter(v=>v.prodId===p.id).reduce((x,v)=>x+v.cant,0);
-      fila(cel('A',p.n,4),
-           cel('B',(p.i==null?'':numv(p.i)),6),
-           cel('C',(vend?numv(vend):''),6),
-           cel('D',(p.i==null?'':numv(p.i-vend)),4), cel('E','',4));
-    });
-    ['Nafta S\u00faper','Gas Oil'].forEach(tipo=>{
-      const b = s.bombas.find(x=>x.tipo===tipo);
-      const ltB = (b && b.fin!=null && b.fin!=='') ? numv(b.fin-b.ini) : 0;
-      const ltV = s.ventas.filter(v=>v.comb && v.desc===tipo).reduce((x,v)=>x+v.cant,0);
-      fila(cel('A',String(tipo).toUpperCase()+' (tanque)',4),
-           cel('B','',4),
-           cel('C',(ltB+ltV ? numv(ltB+ltV) : ''),6),
-           cel('D','',4), cel('E','',4));
-    });
+    const esGarrafa = p => /garrafa/i.test(p.n);
+    const esHielo = p => /hielo/i.test(p.n);
+    const bloque = (titulo2, lista) => {
+      if (!lista.length) return;
+      fila();
+      titulo(titulo2, 2);
+      fila(cel('A','PRODUCTO',3), cel('B','INIC.',3), cel('C','VEND.',3), cel('D','QUEDA',3), cel('E','',3));
+      lista.forEach(p=>{
+        const vend = s.ventas.filter(v=>v.prodId===p.id).reduce((x,v)=>x+v.cant,0);
+        fila(cel('A',p.n,4),
+             cel('B',(p.i==null?'':numv(p.i)),6),
+             cel('C',(vend?numv(vend):''),6),
+             cel('D',(p.i==null?'':numv(p.i-vend)),4), cel('E','',4));
+      });
+    };
+    bloque('STOCK DEL TURNO', s.productos.filter(p=>!esGarrafa(p) && !esHielo(p)));
+    bloque('GARRAFAS', s.productos.filter(esGarrafa));
+    bloque('HIELO', s.productos.filter(esHielo));
   }
   const sst='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="'+strs.length+'" uniqueCount="'+strs.length+'">'+
@@ -1193,25 +1193,25 @@ function descargarXLS(s){
   const tot0 = (t,v) => '<tr><td colspan="2" style="font-weight:bold;padding:5px;background:#d9e1f2">'+t+'</td><td colspan="2" style="font-weight:bold;padding:5px;text-align:right;background:#d9e1f2">$ '+miles2(v)+'</td><td colspan="3" style="background:#d9e1f2"></td></tr>';
   const sep = '<tr><td colspan="7" style="font-size:8pt">&nbsp;</td></tr>';
   const totBold = (t,v) => '<tr><td colspan="2" style="font-weight:bold;padding:5px;'+B+'">'+t+'</td><td colspan="2" style="font-weight:bold;padding:5px;'+B+';text-align:right">$ '+miles2(v)+'</td><td colspan="3"></td></tr>';
-  const caja = f => '<td style="padding:3px 6px;'+B+'"><b>'+f+'</b></td><td style="padding:3px 6px;'+B+'"></td><td style="padding:3px 6px;'+B+'"></td>';
+  const caja = f => '<td style="padding:5px 6px;'+B+';font-size:16pt">'+(f?'<b>'+f+'</b>':'')+'</td><td style="padding:5px 6px;'+B+';font-size:16pt"></td><td style="padding:5px 6px;'+B+';font-size:16pt"></td>';
   let h = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8">'+
     '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Turno</x:Name>'+
     '<x:WorksheetOptions><x:DisplayGridlines/><x:FitToPage/><x:Print><x:ValidPrinterInfo/><x:FitWidth>1</x:FitWidth><x:FitHeight>1</x:FitHeight><x:LeftMargin>40</x:LeftMargin><x:RightMargin>40</x:RightMargin><x:TopMargin>50</x:TopMargin><x:BottomMargin>50</x:BottomMargin></x:Print></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->'+
     '</head><body><table style="font-family:Calibri,Arial;font-size:14pt;border-collapse:collapse;width:500pt" cellspacing="0" cellpadding="0">'+
-    '<col width="213" style="width:160pt">'+
-    '<col width="113" style="width:85pt">'+
+    '<col width="173" style="width:130pt">'+
+    '<col width="93" style="width:70pt">'+
     '<col width="67" style="width:50pt">'+
+    '<col width="73" style="width:55pt">'+
     '<col width="87" style="width:65pt">'+
-    '<col width="80" style="width:60pt">'+
-    '<col width="53" style="width:40pt">'+
-    '<col width="53" style="width:40pt">';
+    '<col width="87" style="width:65pt">'+
+    '<col width="87" style="width:65pt">';
   h += '<tr><td colspan="7" style="background:#1f3864;color:#ffffff;font-weight:bold;font-size:24pt;padding:6px;text-align:center">NOVIGGO S.A. \u2014 RIVADAVIA</td></tr>';
   h += '<tr><td colspan="7" style="background:#fff2cc;font-weight:bold;padding:4px;text-align:center">CIERRE DE TURNO \u00b7 ESTACI\u00d3N DE SERVICIO</td></tr>';
   h += '<tr><td><b>Fecha:</b> '+escX(s.fecha)+'</td><td><b>Hora:</b> '+escX(s.hora)+'</td><td colspan="2"><b>Encargado de turno:</b> NICOL\u00c1S</td><td><b>Turno N\u00b0:</b> ______</td><td colspan="2"></td></tr>';
-  const medidas = ['SUPER','ULTRA','KERO','GAS OIL','EURO'];
+  const medidas = ['SUPER','ULTRA','KERO','GAS OIL','EURO',''];
   let mi = 0;
   h += sec('VENTAS DE COMBUSTIBLES');
-  h += '<tr>'+th('SURTIDOR / PRODUCTO',160)+th('Cantidad',85)+th('Precio',50)+th('Total',65)+(mi<medidas.length?caja(medidas[mi++]):'<td colspan="3"></td>')+'</tr>';
+  h += '<tr>'+th('SURTIDOR / PRODUCTO',130)+th('Cantidad',70)+th('Precio',50)+th('Total',55)+(mi<medidas.length?caja(medidas[mi++]):'<td colspan="3"></td>')+'</tr>';
   s.bombas.forEach(b=>{
     const lt = (b.fin!=null && b.fin!=='') ? numv(b.fin-b.ini) : 0;
     const pr = +(s.preciosComb[b.tipo]||0);
@@ -1226,7 +1226,7 @@ function descargarXLS(s){
   h += sep;
   h += tot('TOTAL COMBUSTIBLE', s.totalComb);
   h += sec('VENTAS VARIOS');
-  h += '<tr>'+th0('DESCRIPCION',160)+th0('CANT.',85)+th0('$ UNIT.',50)+th0('TOTAL',65)+'<td colspan="3" style="background:#d9e1f2"></td></tr>';
+  h += '<tr>'+th0('DESCRIPCION',130)+th0('CANT.',70)+th0('$ UNIT.',50)+th0('TOTAL',55)+'<td colspan="3" style="background:#d9e1f2"></td></tr>';
   const vv = s.ventas.filter(v=>!v.origen && !v.comb);
   vv.forEach(v=>{
     h += '<tr>'+td0(escX(v.desc+(v.metodo==='mp'?' (MP)':'')+(v.factura?' C/F':'')))+tdn0(v.cant)+tdm0(numv(v.unit))+tdm0(numv(v.total))+'<td colspan="3"></td></tr>';
@@ -1253,35 +1253,54 @@ function descargarXLS(s){
   h += '<tr><td colspan="7"></td></tr>';
   h += '</table>';
   if (s.productos && s.productos.length){
-    const ps = s.productos;
+    const esGarrafa = p => /garrafa/i.test(p.n);
+    const esHielo = p => /hielo/i.test(p.n);
+    const ps = s.productos.filter(p=>!esGarrafa(p) && !esHielo(p));
     const half = Math.ceil(ps.length/2);
     const L = ps.slice(0,half), R = ps.slice(half);
     const vendDe = p => s.ventas.filter(v=>v.prodId===p.id).reduce((x,v)=>x+v.cant,0);
     const sc = t => '<td style="padding:2px 4px;'+B+'">'+t+'</td>';
-    const scn = t => '<td style="padding:2px 4px;'+B+';text-align:right">'+t+'</td>';
+    const scn = t => '<td style="padding:2px 4px;'+B+';text-align:center">'+t+'</td>';
+    const scv = t => '<td style="padding:2px 4px;'+B+';text-align:center;background:#f2f2f2">'+t+'</td>';
     const sh = (t,w) => '<td width="'+w+'" style="background:#d9e1f2;font-weight:bold;padding:2px 4px;'+B+';text-align:center;width:'+w+'pt">'+t+'</td>';
     const vac4 = '<td style="'+B+'"></td><td style="'+B+'"></td><td style="'+B+'"></td><td style="'+B+'"></td>';
+    const celda = p => {
+      const vend = vendDe(p);
+      const queda = (p.i==null) ? '' : cant2(numv(p.i - vend));
+      return sc('<b>'+escX(p.n)+'</b>')+scn(p.i==null?'':cant2(p.i))+(vend?scv(cant2(vend)):scn(''))+scn(queda);
+    };
+    const filaGrilla = lista => {
+      const half2 = Math.ceil(lista.length/2);
+      const L2 = lista.slice(0,half2), R2 = lista.slice(half2);
+      for (let i=0;i<half2;i++){
+        h += '<tr>'+celda(L2[i])+(R2[i] ? celda(R2[i]) : vac4)+'</tr>';
+      }
+    };
+    const banner = t => '<tr><td colspan="8" style="background:#1f3864;color:#ffffff;font-weight:bold;font-size:16pt;padding:5px 8px;text-align:center;letter-spacing:1px">'+t+'</td></tr>';
+    const cabe = '<tr>'+sh('PRODUCTO',135)+sh('INIC.',38)+sh('VEND.',38)+sh('QUEDA',38)+sh('PRODUCTO',135)+sh('INIC.',38)+sh('VEND.',38)+sh('QUEDA',38)+'</tr>';
     h += '<table style="font-family:Calibri,Arial;font-size:15pt;border-collapse:collapse;width:498pt" cellspacing="0" cellpadding="0">'+
       '<col width="180" style="width:135pt"><col width="51" style="width:38pt"><col width="51" style="width:38pt"><col width="51" style="width:38pt">'+
       '<col width="180" style="width:135pt"><col width="51" style="width:38pt"><col width="51" style="width:38pt"><col width="51" style="width:38pt">';
-    h += '<tr><td colspan="8" style="background:#1f3864;color:#ffffff;font-weight:bold;font-size:16pt;padding:5px 8px;text-align:center;letter-spacing:1px">STOCK DEL TURNO</td></tr>';
-    h += '<tr>'+sh('PRODUCTO',135)+sh('INIC.',38)+sh('VEND.',38)+sh('QUEDA',38)+sh('PRODUCTO',135)+sh('INIC.',38)+sh('VEND.',38)+sh('QUEDA',38)+'</tr>';
-    for (let i=0;i<half;i++){
-      const pL=L[i], pR=R[i];
-      const celda = p => {
-        const vend = vendDe(p);
-        const queda = (p.i==null) ? '' : cant2(numv(p.i - vend));
-        return sc('<b>'+escX(p.n)+'</b>')+scn(p.i==null?'':cant2(p.i))+scn(vend?cant2(vend):'')+scn(queda);
-      };
-      h += '<tr>'+celda(pL)+(pR ? celda(pR) : vac4)+'</tr>';
+    if (ps.length){
+      h += banner('STOCK DEL TURNO');
+      h += cabe;
+      filaGrilla(ps);
+      h += '<tr><td colspan="8"></td></tr>';
     }
-    ['Nafta S\u00faper','Gas Oil'].forEach(tipo=>{
-      const b = s.bombas.find(x=>x.tipo===tipo);
-      const ltB = (b && b.fin!=null && b.fin!=='') ? numv(b.fin-b.ini) : 0;
-      const ltV = s.ventas.filter(v=>v.comb && v.desc===tipo).reduce((x,v)=>x+v.cant,0);
-      h += '<tr>'+sc('<b>'+escX(String(tipo).toUpperCase())+' (tanque)</b>')+sc('')+scn(ltB+ltV?cant2(numv(ltB+ltV))+' L':'')+sc('')+vac4+'</tr>';
-    });
-    h += '<tr><td colspan="8"></td></tr>';
+    const gs = s.productos.filter(esGarrafa);
+    const hs = s.productos.filter(esHielo);
+    if (gs.length){
+      h += banner('GARRAFAS');
+      h += cabe;
+      filaGrilla(gs);
+      h += '<tr><td colspan="8"></td></tr>';
+    }
+    if (hs.length){
+      h += banner('HIELO');
+      h += cabe;
+      filaGrilla(hs);
+      h += '<tr><td colspan="8"></td></tr>';
+    }
   }
   h += '</body></html>';
   const blob = new Blob(['\ufeff'+h], {type:'application/vnd.ms-excel'});
