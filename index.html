@@ -24,7 +24,8 @@
     background:radial-gradient(1200px 400px at 50% -80px, #12203c 0%, var(--bg) 60%) fixed, var(--bg);
     color:var(--txt);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-    font-size:16px; padding-bottom:calc(76px + env(safe-area-inset-bottom));
+    font-size:16px; padding-bottom:100px;
+    padding-bottom:calc(100px + env(safe-area-inset-bottom));
     -webkit-font-smoothing:antialiased;
   }
   header{
@@ -36,7 +37,7 @@
   }
   header h1{margin:0; font-size:20px; font-weight:800; letter-spacing:.4px; text-shadow:0 1px 2px rgba(0,0,0,.35)}
   header .fecha{font-size:12.5px; color:#9fdcf0; margin-top:3px; letter-spacing:.3px}
-  main{padding:14px 14px 22px; max-width:560px; margin:0 auto}
+  main{padding:14px 14px 24px; max-width:600px; margin:0 auto}
 
   .card{
     background:linear-gradient(180deg,var(--panel) 0%,#121a2c 100%);
@@ -57,11 +58,12 @@
   .grow{flex:1; min-width:0}
 
   .tabs{
-    position:fixed; bottom:0; left:0; right:0; z-index:20;
-    display:flex; background:rgba(9,14,27,.97);
-    border-top:1px solid var(--line);
-    padding-bottom:env(safe-area-inset-bottom);
-    box-shadow:0 -6px 20px rgba(0,0,0,.4);
+    position:fixed; bottom:12px; bottom:calc(12px + env(safe-area-inset-bottom));
+    left:12px; right:12px; z-index:20;
+    display:flex; background:rgba(10,16,31,.98);
+    border:1px solid #2c3a5c; border-radius:24px;
+    box-shadow:0 12px 34px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04);
+    overflow:hidden;
   }
   .tabs button{
     position:relative; flex:1; background:none; border:none; color:var(--mut); font-size:10px; font-weight:700;
@@ -72,8 +74,9 @@
   .tabs button.act{color:var(--acento)}
   .tabs button.act span.ico{transform:translateY(-1px) scale(1.08)}
   .tabs button.act::before{
-    content:""; position:absolute; top:0; left:26%; right:26%; height:3px;
-    border-radius:0 0 3px 3px; background:linear-gradient(90deg,#38bdf8,#0ea5e9);
+    content:""; position:absolute; top:5px; left:30%; right:30%; height:3px;
+    border-radius:3px; background:linear-gradient(90deg,#38bdf8,#0ea5e9);
+    box-shadow:0 0 8px rgba(56,189,248,.8);
   }
 
   .btn{
@@ -93,22 +96,29 @@
   .btn:disabled{opacity:.4; box-shadow:none}
 
   .prodc{
+    position:relative;
     display:flex; align-items:center; gap:8px;
-    background:linear-gradient(180deg,var(--panel2),#182238);
-    border:1px solid #24304d; border-radius:14px; padding:10px; margin-bottom:9px;
-    box-shadow:0 1px 3px rgba(0,0,0,.25);
+    background:linear-gradient(180deg,#1b2542,#161f36);
+    border:1px solid #273455; border-radius:16px; padding:12px 10px 12px 20px; margin-bottom:9px;
+    box-shadow:0 2px 8px rgba(0,0,0,.3);
+  }
+  .prodc::before{
+    content:""; position:absolute; left:7px; top:14px; bottom:14px; width:4px;
+    border-radius:4px; background:#33436b;
   }
   .prodc .info{flex:1; min-width:0}
-  .prodc .nom{font-weight:700; font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:.1px}
-  .prodc .pre{font-size:12px; color:var(--mut); margin-top:1px}
+  .prodc .nom{font-weight:800; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:.1px}
+  .prodc .pre{font-size:12.5px; color:var(--mut); margin-top:2px}
   .prodc .qty{
-    min-width:46px; text-align:center; font-size:18px; font-weight:800; font-variant-numeric:tabular-nums;
-    background:#0a101f; border:1px solid #2a3752; border-radius:10px; padding:6px 5px;
+    min-width:58px; text-align:center; font-size:22px; font-weight:800; font-variant-numeric:tabular-nums;
+    background:radial-gradient(80px 80px at 50% 0%, #17233f, #0a101f);
+    border:1px solid #2e3c60; border-radius:14px; padding:10px 8px;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.4);
   }
   .qty.bajo{color:var(--rojo)} .qty.subio{color:var(--verde)}
   .plus,.minus{
-    width:44px; height:44px; border-radius:12px; border:none; font-size:23px; font-weight:800; color:#fff; cursor:pointer;
-    flex-shrink:0; box-shadow:0 2px 6px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.2);
+    width:46px; height:46px; border-radius:50%; border:none; font-size:26px; font-weight:800; color:#fff; cursor:pointer;
+    flex-shrink:0; box-shadow:0 3px 10px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.25);
     transition:filter .12s;
   }
   .plus{background:linear-gradient(180deg,#34d399,#059669)}
@@ -120,6 +130,7 @@
   }
   .editprecio:active{filter:brightness(1.4)}
   .prodc.moviendola{outline:2px dashed var(--ambar); outline-offset:-2px; background:#1e293b}
+  .prodc.moviendola::before{background:var(--ambar)}
   .bannerMover{
     display:flex; align-items:center; gap:8px; flex-wrap:wrap;
     background:linear-gradient(135deg,#f59e0b,#d97706); color:#1c1917; font-weight:800; font-size:13.5px;
@@ -184,12 +195,22 @@
   .resline input{width:120px; text-align:right; padding:7px 10px; font-size:15px}
   .pesos{color:var(--mut); font-weight:800; font-size:15px}
   .toast{
-    position:fixed; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); transform:translateX(-50%);
+    position:fixed; left:50%; bottom:112px; bottom:calc(112px + env(safe-area-inset-bottom)); transform:translateX(-50%);
     background:#052e16; color:#86efac; border:1px solid #166534; padding:11px 22px; border-radius:99px;
     font-size:14px; font-weight:700; z-index:50; opacity:0; transition:opacity .25s; pointer-events:none;
     max-width:88vw; text-align:center; box-shadow:0 8px 24px rgba(0,0,0,.45);
   }
   .toast.show{opacity:1}
+  .herostock{
+    display:flex; justify-content:space-between; align-items:center;
+    background:linear-gradient(135deg,#0b3a4d,#0e5a74);
+    border:1px solid rgba(56,189,248,.4);
+    border-radius:14px; padding:14px 16px; margin-bottom:12px;
+    box-shadow:0 4px 18px rgba(14,90,116,.35);
+  }
+  .herostock .mut{color:#bfe9f7; font-weight:600}
+  .herostock b{font-size:20px; letter-spacing:.2px}
+  .totdialog{margin-top:12px; background:#0a101f; border:1px solid var(--line); border-radius:12px; padding:12px}
   .vacío{text-align:center; color:var(--mut); padding:20px 0; font-size:14px}
   .hist{padding:11px 4px; border-bottom:1px solid var(--line); font-size:14px}
   .hist:last-child{border-bottom:none}
@@ -259,10 +280,10 @@
     <button class="mp" id="vMp">🟣 Mercado Pago</button>
   </div>
   <label class="chk"><input type="checkbox" id="vFactura"> Con factura (C/F)</label>
-  <div class="row between" style="margin-top:12px; background:#0b1220; border-radius:10px; padding:12px">
+  <div class="totdialog">
     <span class="mut">Total</span><b class="big" id="vTotal" style="font-size:22px">$ 0,00</b>
   </div>
-  <div id="aparteBox" style="display:none; margin-top:10px; background:#0b1220; border-radius:10px; padding:12px">
+  <div id="aparteBox" class="totdialog" style="display:none">
     <div class="row between">
       <span class="mut">🔒 Aparte para recomprar</span>
       <b id="aparteMonto" style="font-size:18px"></b>
@@ -290,7 +311,7 @@
     <button class="ef sel" id="cEf">💵 Efectivo</button>
     <button class="mp" id="cMp">🟣 Mercado Pago</button>
   </div>
-  <div class="row between" style="margin-top:12px; background:#0b1220; border-radius:10px; padding:12px">
+  <div class="totdialog">
     <span class="mut">Total</span><b id="cTotal" style="font-size:22px">$ 0,00</b>
   </div>
   <div class="acciones">
@@ -496,8 +517,8 @@ function vStock(){
         <span class="mut" style="font-size:12px">tocá el nombre para editar · mantené apretado un producto para moverlo</span>
       </div>
       ${moviendoId ? `<div class="bannerMover"><div class="binfo">✋ Moviendo: ${esc((db.productos.find(p=>p.id===moviendoId)||{}).nombre||'')}<small>tocá la fila donde lo querés poner, o usá los botones</small></div><button style="background:var(--rojo)" onclick="eliminarMover()">🗑 Eliminar</button><button onclick="cancelarMover()">Cancelar</button></div>` : ''}
-      <div class="row between" style="background:#0b1220; border-radius:10px; padding:10px 12px; margin-bottom:10px">
-        <span class="mut">Valor total del stock</span><b class="verde" style="font-size:17px" id="valStockLista"></b>
+      <div class="herostock">
+        <span class="mut">Valor total del stock</span><b class="verde" id="valStockLista"></b>
       </div>
       <div id="listaProd2"></div>
     </div>
