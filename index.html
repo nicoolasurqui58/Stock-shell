@@ -1187,7 +1187,7 @@ function descargarXLS(s){
   const tot = (t,v,extra) => '<tr><td colspan="3" style="font-weight:bold;padding:4px;border:.75pt solid #808080;background:#d9e1f2">'+t+'</td><td style="font-weight:bold;padding:4px;border:.75pt solid #808080;text-align:right;background:#d9e1f2'+(extra||'')+'">$ '+miles2(v)+'</td><td style="background:#d9e1f2;border:.75pt solid #808080"></td></tr>';
   let h = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8">'+
     '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Turno</x:Name>'+
-    '<x:WorksheetOptions><x:DisplayGridlines/><x:FitToPage/><x:Print><x:ValidPrinterInfo/><x:FitWidth>1</x:FitWidth><x:FitHeight>1</x:FitHeight><x:LeftMargin>40</x:LeftMargin><x:RightMargin>40</x:RightMargin><x:TopMargin>50</x:TopMargin><x:BottomMargin>50</x:BottomMargin></x:Print></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->'+
+    '<x:WorksheetOptions><x:DisplayGridlines/><x:Print><x:LeftMargin>40</x:LeftMargin><x:RightMargin>40</x:RightMargin><x:TopMargin>50</x:TopMargin><x:BottomMargin>50</x:BottomMargin></x:Print></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->'+
     '</head><body><table style="font-family:Calibri,Arial;font-size:11pt;border-collapse:collapse;width:480pt" cellspacing="0" cellpadding="0">'+
     '<col width="227" style="width:170pt">'+
     '<col width="147" style="width:110pt">'+
@@ -1235,15 +1235,24 @@ function descargarXLS(s){
   h += '<tr><td colspan="3" style="font-weight:bold;padding:4px">Deberia haber en efectivo</td><td style="font-weight:bold;text-align:right">$ '+miles2(s.deberiaEf)+'</td><td></td></tr>';
   const falt = s.dif < 0;
   h += '<tr><td colspan="3" style="font-weight:bold;padding:4px">'+(falt?'FALTANTE':'SOBRANTE')+'</td><td style="font-weight:bold;text-align:right">$ '+miles2(Math.abs(s.dif))+'</td><td></td></tr>';
+  h += '<tr><td></td><td></td><td></td><td></td><td></td></tr>';
+  h += '</table>';
   if (s.productos && s.productos.length){
+    h += '<table style="font-family:Calibri,Arial;font-size:11pt;border-collapse:collapse;width:480pt" cellspacing="0" cellpadding="0">'+
+      '<col width="227" style="width:170pt">'+
+      '<col width="120" style="width:90pt">'+
+      '<col width="93" style="width:70pt">'+
+      '<col width="100" style="width:75pt">'+
+      '<col width="100" style="width:75pt">';
     h += sec('STOCK DEL TURNO');
-    h += '<tr>'+th('PRODUCTO',170)+th('AL INICIAR',110)+th('VENDIDOS',55)+'<td colspan="2" width="145" style="background:#d9e1f2;font-weight:bold;padding:5px 6px;border:.75pt solid #808080;text-align:center;width:145pt">QUEDA AL CERRAR</td></tr>';
+    h += '<tr>'+th('PRODUCTO',170)+th('AL INICIAR',90)+th('VENDIDOS',70)+th('QUEDA AL CERRAR',75)+th('',75)+'</tr>';
     s.productos.forEach(p=>{
       const vend = s.ventas.filter(v=>v.prodId===p.id).reduce((x,v)=>x+v.cant,0);
-      h += '<tr>'+td(escX(p.n))+
+      h += '<tr>'+td('<b>'+escX(p.n)+'</b>')+
         '<td style="padding:5px 8px;border:.75pt solid #808080;text-align:right">'+(p.i==null?'':cant2(p.i))+'</td>'+
         '<td style="padding:5px 8px;border:.75pt solid #808080;text-align:right">'+(vend?cant2(vend):'')+'</td>'+
-        '<td colspan="2" style="padding:5px 8px;border:.75pt solid #808080"></td></tr>';
+        '<td style="padding:5px 8px;border:.75pt solid #808080"></td>'+
+        '<td style="padding:5px 8px;border:.75pt solid #808080"></td></tr>';
     });
     ['Nafta S\u00faper','Gas Oil'].forEach(tipo=>{
       const b = s.bombas.find(x=>x.tipo===tipo);
@@ -1252,10 +1261,12 @@ function descargarXLS(s){
       h += '<tr>'+td('<b>'+escX(String(tipo).toUpperCase())+' (tanque)</b>')+
         '<td style="padding:5px 8px;border:.75pt solid #808080;text-align:right"></td>'+
         '<td style="padding:5px 8px;border:.75pt solid #808080;text-align:right">'+(ltB+ltV ? cant2(numv(ltB+ltV))+' L' : '')+'</td>'+
-        '<td colspan="2" style="padding:5px 8px;border:.75pt solid #808080"></td></tr>';
+        '<td style="padding:5px 8px;border:.75pt solid #808080"></td>'+
+        '<td style="padding:5px 8px;border:.75pt solid #808080"></td></tr>';
     });
+    h += '<tr><td></td><td></td><td></td><td></td><td></td></tr>';
   }
-  h += '</table></body></html>';
+  h += '</body></html>';
   const blob = new Blob(['\ufeff'+h], {type:'application/vnd.ms-excel'});
   const a2=document.createElement('a');
   a2.href=URL.createObjectURL(blob);
