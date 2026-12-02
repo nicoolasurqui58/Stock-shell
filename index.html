@@ -1179,64 +1179,75 @@ function descargarExcel(s){
 }
 function descargarXLS(s){
   const numv = v => +(+v||0).toFixed(2);
-  const sec = t => '<tr><td colspan="5" style="background:#1f3864;color:#ffffff;font-weight:bold;font-size:14pt;padding:5px 8px;text-align:center;letter-spacing:1px">'+t+'</td></tr>';
-  const th = (t,w) => '<td width="'+w+'" style="background:#d9e1f2;font-weight:bold;padding:4px 6px;border:1pt solid #000000;text-align:center;width:'+w+'pt">'+t+'</td>';
-  const td = t => '<td style="padding:4px 7px;border:1pt solid #000000">'+t+'</td>';
-  const tdm = t => '<td style="padding:4px 7px;border:1pt solid #000000;text-align:right">$ '+miles2(t)+'</td>';
-  const tdn = t => '<td style="padding:4px 7px;border:1pt solid #000000;text-align:right">'+miles2(t)+'</td>';
-  const tot = (t,v,extra) => '<tr><td colspan="3" style="font-weight:bold;padding:4px;border:1pt solid #000000;background:#d9e1f2">'+t+'</td><td style="font-weight:bold;padding:4px;border:1pt solid #000000;text-align:right;background:#d9e1f2'+(extra||'')+'">$ '+miles2(v)+'</td><td style="background:#d9e1f2;border:1pt solid #000000"></td></tr>';
+  const B = 'border:1pt solid #000000';
+  const sec = t => '<tr><td colspan="5" style="background:#1f3864;color:#ffffff;font-weight:bold;font-size:16pt;padding:6px 8px;text-align:center;letter-spacing:1px">'+t+'</td></tr>';
+  const th = (t,w) => '<td width="'+w+'" style="background:#d9e1f2;font-weight:bold;padding:5px 6px;'+B+';text-align:center;width:'+w+'pt">'+t+'</td>';
+  const td = t => '<td style="padding:5px 8px;'+B+'">'+t+'</td>';
+  const tdm = t => '<td style="padding:5px 8px;'+B+';text-align:right">$ '+miles2(t)+'</td>';
+  const tdn = t => '<td style="padding:5px 8px;'+B+';text-align:right">'+miles2(t)+'</td>';
+  const td0 = t => '<td style="padding:5px 8px">'+t+'</td>';
+  const tdm0 = t => '<td style="padding:5px 8px;text-align:right">$ '+miles2(t)+'</td>';
+  const tdn0 = t => '<td style="padding:5px 8px;text-align:right">'+miles2(t)+'</td>';
+  const th0 = (t,w) => '<td width="'+w+'" style="background:#d9e1f2;font-weight:bold;padding:5px 6px;text-align:center;width:'+w+'pt">'+t+'</td>';
+  const tot = (t,v) => '<tr><td colspan="3" style="font-weight:bold;padding:5px;'+B+';background:#d9e1f2">'+t+'</td><td style="font-weight:bold;padding:5px;'+B+';text-align:right;background:#d9e1f2">$ '+miles2(v)+'</td><td style="background:#d9e1f2;'+B+'"></td></tr>';
+  const tot0 = (t,v) => '<tr><td colspan="3" style="font-weight:bold;padding:5px;background:#d9e1f2">'+t+'</td><td style="font-weight:bold;padding:5px;text-align:right;background:#d9e1f2">$ '+miles2(v)+'</td><td style="background:#d9e1f2"></td></tr>';
+  const sep = '<tr><td colspan="5" style="font-size:8pt">&nbsp;</td></tr>';
+  const totBold = (t,v) => '<tr><td colspan="3" style="font-weight:bold;padding:5px;'+B+'">'+t+'</td><td style="font-weight:bold;padding:5px;'+B+';text-align:right">$ '+miles2(v)+'</td><td style="'+B+'"></td></tr>';
   let h = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8">'+
     '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Turno</x:Name>'+
     '<x:WorksheetOptions><x:DisplayGridlines/><x:FitToPage/><x:Print><x:ValidPrinterInfo/><x:FitWidth>1</x:FitWidth><x:FitHeight>1</x:FitHeight><x:LeftMargin>40</x:LeftMargin><x:RightMargin>40</x:RightMargin><x:TopMargin>50</x:TopMargin><x:BottomMargin>50</x:BottomMargin></x:Print></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->'+
-    '</head><body><table style="font-family:Calibri,Arial;font-size:12pt;border-collapse:collapse;width:480pt" cellspacing="0" cellpadding="0">'+
+    '</head><body><table style="font-family:Calibri,Arial;font-size:14pt;border-collapse:collapse;width:480pt" cellspacing="0" cellpadding="0">'+
     '<col width="227" style="width:170pt">'+
     '<col width="147" style="width:110pt">'+
     '<col width="73" style="width:55pt">'+
     '<col width="87" style="width:65pt">'+
     '<col width="107" style="width:80pt">';
-  h += '<tr><td colspan="5" style="background:#1f3864;color:#ffffff;font-weight:bold;font-size:18pt;padding:6px;text-align:center">NOVIGGO S.A. \u2014 RIVADAVIA</td></tr>';
-  h += '<tr><td colspan="5" style="background:#fff2cc;font-weight:bold;padding:3px;text-align:center">CIERRE DE TURNO \u00b7 ESTACI\u00d3N DE SERVICIO</td></tr>';
+  h += '<tr><td colspan="5" style="background:#1f3864;color:#ffffff;font-weight:bold;font-size:24pt;padding:6px;text-align:center">NOVIGGO S.A. \u2014 RIVADAVIA</td></tr>';
+  h += '<tr><td colspan="5" style="background:#fff2cc;font-weight:bold;padding:4px;text-align:center">CIERRE DE TURNO \u00b7 ESTACI\u00d3N DE SERVICIO</td></tr>';
   h += '<tr><td width="170" style="width:170pt"><b>Fecha:</b> '+escX(s.fecha)+'</td><td width="110" style="width:110pt"><b>Hora:</b> '+escX(s.hora)+'</td><td width="55" style="width:55pt"><b>Encargado de turno:</b> NICOL\u00c1S</td><td width="65" style="width:65pt"><b>Turno N\u00b0:</b> ______</td><td width="80" style="width:80pt"></td></tr>';
+  ['SUPER','ULTRA','KERO','GAS OIL','EURO'].forEach(f=>{
+    h += '<tr><td colspan="2"></td><td style="padding:2px 6px;'+B+'"><b>'+f+'</b></td><td style="padding:2px 6px;'+B+'"></td><td style="padding:2px 6px;'+B+'"></td></tr>';
+  });
   h += sec('VENTAS DE COMBUSTIBLES');
-  h += '<tr><td colspan="2" width="280" style="background:#d9e1f2;font-weight:bold;padding:4px 6px;border:1pt solid #000000;text-align:center;width:280pt">SURTIDOR / PRODUCTO</td>'+th('Cantidad',55)+th('Precio',65)+th('Total',80)+'</tr>';
+  h += '<tr><td colspan="2" width="280" style="background:#d9e1f2;font-weight:bold;padding:5px 6px;'+B+';text-align:center;width:280pt">SURTIDOR / PRODUCTO</td>'+th('Cantidad',55)+th('Precio',65)+th('Total',80)+'</tr>';
   s.bombas.forEach(b=>{
     const lt = (b.fin!=null && b.fin!=='') ? numv(b.fin-b.ini) : 0;
     const pr = +(s.preciosComb[b.tipo]||0);
-    h += '<tr><td colspan="2" style="padding:4px 7px;border:1pt solid #000000"><b>'+escX(b.id)+' \u00b7 '+escX(String(b.tipo).toUpperCase())+'</b></td>'+tdn(lt)+tdm(pr)+tdm(numv(lt*pr))+'</tr>';
+    h += '<tr><td colspan="2" style="padding:5px 8px;'+B+'"><b>'+escX(b.id)+' \u00b7 '+escX(String(b.tipo).toUpperCase())+'</b></td>'+tdn(lt)+tdm(pr)+tdm(numv(lt*pr))+'</tr>';
     const finTxt = (b.fin!=null && b.fin!=='') ? lect2(b.fin) : 'sin dato';
-    h += '<tr><td colspan="2" style="padding:5px 8px;border:1pt solid #000000"><b>Lectura inicial: '+lect2(b.ini)+'</b></td><td colspan="3" style="padding:5px 8px;border:1pt solid #000000"><b>Lectura final: '+finTxt+'</b></td></tr>';
-    h += '<tr><td colspan="5" style="font-size:8pt">&nbsp;</td></tr>';
+    h += '<tr><td colspan="2" style="padding:5px 8px;'+B+'"><b>Lectura inicial: '+lect2(b.ini)+'</b></td><td colspan="3" style="padding:5px 8px;'+B+'"><b>Lectura final: '+finTxt+'</b></td></tr>';
+    h += sep;
   });
   s.ventas.filter(v=>v.comb).forEach(v=>{
     h += '<tr>'+td('\u2014')+td(escX('Carga suelta: '+v.desc))+tdn(v.cant)+tdm(numv(v.unit))+tdm(numv(v.total))+'</tr>';
   });
-  h += '<tr><td colspan="5" style="font-size:8pt">&nbsp;</td></tr>';
+  h += sep;
   h += tot('TOTAL COMBUSTIBLE', s.totalComb);
   h += sec('VENTAS VARIOS');
-  h += '<tr>'+th('DESCRIPCION',170)+th('CANT.',110)+th('$ UNIT.',55)+th('TOTAL',65)+th('',80)+'</tr>';
+  h += '<tr>'+th0('DESCRIPCION',170)+th0('CANT.',110)+th0('$ UNIT.',55)+th0('TOTAL',65)+th0('',80)+'</tr>';
   const vv = s.ventas.filter(v=>!v.origen && !v.comb);
   vv.forEach(v=>{
-    h += '<tr>'+td(escX(v.desc+(v.metodo==='mp'?' (MP)':'')+(v.factura?' C/F':'')))+tdn(v.cant)+tdm(numv(v.unit))+tdm(numv(v.total))+'<td style="border:1pt solid #000000"></td></tr>';
+    h += '<tr>'+td0(escX(v.desc+(v.metodo==='mp'?' (MP)':'')+(v.factura?' C/F':'')))+tdn0(v.cant)+tdm0(numv(v.unit))+tdm0(numv(v.total))+'<td></td></tr>';
   });
-  h += tot('TOTAL VENTAS VARIOS', vv.reduce((x,v)=>x+v.total,0));
+  h += tot0('TOTAL VENTAS VARIOS', vv.reduce((x,v)=>x+v.total,0));
   h += sec('MERC. PAGO');
   const mpv = s.ventas.filter(v=>v.metodo==='mp');
   mpv.forEach(v=>{
-    h += '<tr>'+td(escX(v.origen?'Cobro MP':('Venta: '+v.desc)))+td(escX(v.hora))+'<td style="border:1pt solid #000000"></td><td style="border:1pt solid #000000"></td>'+tdm(numv(v.total))+'</tr>';
+    h += '<tr>'+td0(escX(v.origen?'Cobro MP':('Venta: '+v.desc)))+td0(escX(v.hora))+'<td></td><td></td>'+tdm0(numv(v.total))+'</tr>';
   });
-  h += tot('TOTAL MERCADO PAGO', mpv.reduce((x,v)=>x+v.total,0));
+  h += tot0('TOTAL MERCADO PAGO', mpv.reduce((x,v)=>x+v.total,0));
   h += sec('RENDICION DE TURNO');
   const rd=s.rendicion;
-  h += '<tr>'+td('Pesos (contado)')+'<td style="border:1pt solid #000000"></td><td style="border:1pt solid #000000"></td>'+tdm(num(rd.pesos))+'<td style="border:1pt solid #000000"></td></tr>';
-  h += '<tr>'+td('Cta. cte.')+'<td style="border:1pt solid #000000"></td><td style="border:1pt solid #000000"></td>'+tdm(num(rd.ctacte))+'<td style="border:1pt solid #000000"></td></tr>';
-  h += '<tr>'+td('Tarjetas (MP)')+'<td style="border:1pt solid #000000"></td><td style="border:1pt solid #000000"></td>'+tdm(s.totalMP)+'<td style="border:1pt solid #000000"></td></tr>';
-  h += '<tr>'+td('Gastos')+'<td style="border:1pt solid #000000"></td><td style="border:1pt solid #000000"></td>'+tdm(num(rd.gastos))+'<td style="border:1pt solid #000000"></td></tr>';
-  h += '<tr>'+td('Retiros')+'<td style="border:1pt solid #000000"></td><td style="border:1pt solid #000000"></td>'+tdm(num(rd.retiros))+'<td style="border:1pt solid #000000"></td></tr>';
-  h += '<tr><td colspan="3" style="font-weight:bold;padding:4px">'+('TOTAL EN MANO (contado)')+'</td><td style="font-weight:bold;text-align:right">$ '+miles2(num(rd.pesos))+'</td><td></td></tr>';
-  h += '<tr><td colspan="3" style="font-weight:bold;padding:4px">Total recaudado (efectivo + MP)</td><td style="font-weight:bold;text-align:right">$ '+miles2(num(rd.pesos)+s.totalMP)+'</td><td></td></tr>';
-  h += '<tr><td colspan="3" style="font-weight:bold;padding:4px">Deberia haber en efectivo</td><td style="font-weight:bold;text-align:right">$ '+miles2(s.deberiaEf)+'</td><td></td></tr>';
+  h += '<tr>'+td0('Pesos (contado)')+'<td></td><td></td>'+tdm0(num(rd.pesos))+'<td></td></tr>';
+  h += '<tr>'+td0('Cta. cte.')+'<td></td><td></td>'+tdm0(num(rd.ctacte))+'<td></td></tr>';
+  h += '<tr>'+td0('Tarjetas (MP)')+'<td></td><td></td>'+tdm0(s.totalMP)+'<td></td></tr>';
+  h += '<tr>'+td0('Gastos')+'<td></td><td></td>'+tdm0(num(rd.gastos))+'<td></td></tr>';
+  h += '<tr>'+td0('Retiros')+'<td></td><td></td>'+tdm0(num(rd.retiros))+'<td></td></tr>';
+  h += totBold('TOTAL EN MANO (contado)', num(rd.pesos));
+  h += totBold('Total recaudado (efectivo + MP)', num(rd.pesos)+s.totalMP);
+  h += totBold('Deberia haber en efectivo', s.deberiaEf);
   const falt = s.dif < 0;
-  h += '<tr><td colspan="3" style="font-weight:bold;padding:4px">'+(falt?'FALTANTE':'SOBRANTE')+'</td><td style="font-weight:bold;text-align:right">$ '+miles2(Math.abs(s.dif))+'</td><td></td></tr>';
+  h += totBold(falt?'FALTANTE':'SOBRANTE', Math.abs(s.dif));
   h += '<tr><td></td><td></td><td></td><td></td><td></td></tr>';
   h += '</table>';
   if (s.productos && s.productos.length){
@@ -1244,15 +1255,15 @@ function descargarXLS(s){
     const half = Math.ceil(ps.length/2);
     const L = ps.slice(0,half), R = ps.slice(half);
     const vendDe = p => s.ventas.filter(v=>v.prodId===p.id).reduce((x,v)=>x+v.cant,0);
-    const sc = t => '<td style="padding:3px 4px;border:1pt solid #000000">'+t+'</td>';
-    const scn = t => '<td style="padding:3px 4px;border:1pt solid #000000;text-align:right">'+t+'</td>';
-    const sh = (t,w) => '<td width="'+w+'" style="background:#d9e1f2;font-weight:bold;padding:3px 4px;border:1pt solid #000000;text-align:center;width:'+w+'pt">'+t+'</td>';
-    const vac4 = '<td style="border:1pt solid #000000"></td><td style="border:1pt solid #000000"></td><td style="border:1pt solid #000000"></td><td style="border:1pt solid #000000"></td>';
-    h += '<table style="font-family:Calibri,Arial;font-size:10pt;border-collapse:collapse;width:470pt" cellspacing="0" cellpadding="0">'+
-      '<col width="158" style="width:125pt"><col width="45" style="width:35pt"><col width="45" style="width:35pt"><col width="45" style="width:35pt">'+
-      '<col width="158" style="width:125pt"><col width="45" style="width:35pt"><col width="45" style="width:35pt"><col width="45" style="width:35pt">';
-    h += '<tr><td colspan="8" style="background:#1f3864;color:#ffffff;font-weight:bold;font-size:12pt;padding:5px 8px;text-align:center;letter-spacing:1px">STOCK DEL TURNO</td></tr>';
-    h += '<tr>'+sh('PRODUCTO',130)+sh('INIC.',35)+sh('VEND.',35)+sh('QUEDA',35)+sh('PRODUCTO',130)+sh('INIC.',35)+sh('VEND.',35)+sh('QUEDA',35)+'</tr>';
+    const sc = t => '<td style="padding:3px 4px;'+B+'">'+t+'</td>';
+    const scn = t => '<td style="padding:3px 4px;'+B+';text-align:right">'+t+'</td>';
+    const sh = (t,w) => '<td width="'+w+'" style="background:#d9e1f2;font-weight:bold;padding:3px 4px;'+B+';text-align:center;width:'+w+'pt">'+t+'</td>';
+    const vac4 = '<td style="'+B+'"></td><td style="'+B+'"></td><td style="'+B+'"></td><td style="'+B+'"></td>';
+    h += '<table style="font-family:Calibri,Arial;font-size:12pt;border-collapse:collapse;width:460pt" cellspacing="0" cellpadding="0">'+
+      '<col width="158" style="width:125pt"><col width="44" style="width:35pt"><col width="44" style="width:35pt"><col width="44" style="width:35pt">'+
+      '<col width="158" style="width:125pt"><col width="44" style="width:35pt"><col width="44" style="width:35pt"><col width="44" style="width:35pt">';
+    h += '<tr><td colspan="8" style="background:#1f3864;color:#ffffff;font-weight:bold;font-size:16pt;padding:5px 8px;text-align:center;letter-spacing:1px">STOCK DEL TURNO</td></tr>';
+    h += '<tr>'+sh('PRODUCTO',125)+sh('INIC.',35)+sh('VEND.',35)+sh('QUEDA',35)+sh('PRODUCTO',125)+sh('INIC.',35)+sh('VEND.',35)+sh('QUEDA',35)+'</tr>';
     for (let i=0;i<half;i++){
       const pL=L[i], pR=R[i];
       const celda = p => sc('<b>'+escX(p.n)+'</b>')+scn(p.i==null?'':cant2(p.i))+scn(vendDe(p)?cant2(vendDe(p)):'')+sc('');
